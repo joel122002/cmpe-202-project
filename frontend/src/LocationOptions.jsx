@@ -13,3 +13,15 @@ export default function LocationOptions({ onSelect }) {
     {locations.map((location) => <option key={`${location.city}-${location.state}`} value={location.city}>{location.city}, {location.state}</option>)}
   </select>
 }
+
+export function cityOptions(locations) {
+  return locations.map((location) => ({ value: location.city, label: `${location.city}, ${location.state}` }))
+}
+
+export function stateOptions(locations, city) {
+  return locations.filter((location) => !city || location.city === city).map((location) => ({ value: location.state, label: location.state }))
+}
+
+export function zipOptions(locations, city) {
+  return locations.filter((location) => !city || location.city === city).flatMap((location) => location.zipCodes.map((zipCode) => ({ value: zipCode, label: zipCode })))
+}
