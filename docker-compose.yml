@@ -8,6 +8,7 @@ services:
       AUTH_SECRET: change-me-in-development
       FRONTEND_ORIGIN: http://localhost:5173
       SEED_DEMO_DATA: "true"
+      PHOTO_UPLOAD_DIR: /app/data/uploads
     volumes:
       - backend-data:/app/data
 
@@ -17,6 +18,7 @@ services:
       - "5173:5173"
     environment:
       VITE_API_URL: http://localhost:8000/api/v1
+      VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
     depends_on:
       - backend
 

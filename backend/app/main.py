@@ -8,7 +8,7 @@ from sqlalchemy import text
 from .config import get_settings
 from .db import Base, SessionLocal, engine
 from .errors import APIError, error_response, validation_exception_handler
-from .routers import admin, analytics, auth, bookings, listings, reviews, search
+from .routers import admin, analytics, auth, bookings, listings, photos, reviews, search
 from .seed import seed_demo_data
 
 settings = get_settings()
@@ -57,6 +57,7 @@ def api_health():
 
 
 app.include_router(auth.router, prefix="/api/v1")
+app.include_router(photos.router, prefix="/api/v1")
 app.include_router(listings.router, prefix="/api/v1")
 app.include_router(search.router, prefix="/api/v1")
 app.include_router(bookings.router, prefix="/api/v1")

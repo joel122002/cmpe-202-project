@@ -3,13 +3,18 @@ const SEARCH_PREFERENCES_KEY = 'searchPreferences'
 
 export async function api(path, options = {}) {
   const token = localStorage.getItem('token')
-  const headers = { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) }
+  const headers = { ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) }
   if (token) headers.Authorization = `Bearer ${token}`
   const response = await fetch(`${API_URL}${path}`, { ...options, headers })
   if (response.status === 204) return null
   const payload = await response.json()
   if (!response.ok) throw new Error(payload.error?.message || 'Request failed')
   return payload.data
+}
+
+export function photoUrl(src) {
+  if (!src?.startsWith('/api/v1/photos/')) return src
+  return new URL(src, new URL(API_URL, window.location.origin)).href
 }
 
 export function saveSession(auth) {

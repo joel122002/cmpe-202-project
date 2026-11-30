@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import Booking, BookingStatus, Listing, ListingStatus, Review
-from ..modules.common import nights
+from ..modules.common import distance_miles, nights
 
 router = APIRouter(prefix="/search", tags=["search"])
 
@@ -38,9 +38,13 @@ def search_listings(
     city: str | None = None,
     state: str | None = None,
     zipCode: str | None = None,
+    latitude: float | None = Query(default=None, ge=-90, le=90),
+    longitude: float | None = Query(default=None, ge=-180, le=180),
     db: Session = Depends(get_db),
 ):
     nights(checkIn, checkOut)
+    if (latitude is None) != (longitude is None):
+        raise HTTPException(400, "Address search requires both latitude and longitude")
     filters = [
         Listing.status == ListingStatus.APPROVED.value,
         Listing.max_guests >= guests,
@@ -90,6 +94,13 @@ def search_listings(
             raise HTTPException(400, "Choose a ZIP code from the available listings for this location")
         filters.append(Listing.zip_code == zipCode)
     rows = db.scalars(select(Listing).where(*filters).order_by(Listing.created_at.desc())).all()
+    if latitude is not None and longitude is not None:
+        # shortcut: 25-mile radius, until the product defines a user-selectable distance.
+        rows = [
+            listing for listing in rows
+            if listing.latitude is not None and listing.longitude is not None
+            and distance_miles(latitude, longitude, listing.latitude, listing.longitude) <= 25
+        ]
     data = []
     for listing in rows:
         average, count = db.execute(

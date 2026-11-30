@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, readSearchPreferences, saveSearchPreferences } from './api'
-import { ConfirmDialog, displayDate, Message, price, PropertyPhoto, Status } from './Ui'
+import { ConfirmDialog, displayDate, Message, price, PhotoCarousel, PropertyPhoto, Status } from './Ui'
 
 export function ListingPage({ user }) {
   const { id } = useParams()
@@ -10,12 +10,10 @@ export function ListingPage({ user }) {
   const [form, setForm] = useState(readSearchPreferences)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [activePhoto, setActivePhoto] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
     setDetails(null)
-    setActivePhoto(0)
     setError('')
     Promise.all([api(`/listings/${id}`, { signal: controller.signal }), api(`/listings/${id}/reviews`, { signal: controller.signal })])
       .then(([listing, reviews]) => setDetails({ listing, reviews }))
@@ -43,7 +41,6 @@ export function ListingPage({ user }) {
   const mapLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
   const nights = Math.round((new Date(form.checkOut) - new Date(form.checkIn)) / 86400000)
   const validStay = nights > 0 && nights <= 14
-  const photos = [...new Set(listing.photoUrls.filter(Boolean))]
   const average = reviews.length ? (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length).toFixed(1) : null
   const reviewLabel = reviews.length ? `${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'}` : 'No reviews yet'
 
@@ -54,16 +51,7 @@ export function ListingPage({ user }) {
       <a className="property-rating" href="#property-reviews"><span aria-hidden="true">★</span><div><strong>{average || 'No rating yet'}</strong><small>{reviewLabel}</small></div></a>
     </header>
 
-    <section className="property-gallery" id="property-photos" aria-label="Property photos">
-      <div className="property-cover">
-        <PropertyPhoto src={photos[activePhoto]} className="property-cover-photo" loading="eager" alt={`${listing.name}, photo ${activePhoto + 1}`} />
-        {photos.length > 0 && <span className="property-photo-count">{activePhoto + 1} / {photos.length} {photos.length === 1 ? 'photo' : 'photos'}</span>}
-        {photos.length > 1 && <div className="property-gallery-controls"><button aria-label="Previous property photo" onClick={() => setActivePhoto(index => (index + photos.length - 1) % photos.length)}>←</button><button aria-label="Next property photo" onClick={() => setActivePhoto(index => (index + 1) % photos.length)}>→</button></div>}
-      </div>
-      {photos.length > 1 && <div className="property-thumbnails" aria-label="Choose a property photo">
-        {photos.map((src, index) => <button key={src} aria-label={`View property photo ${index + 1}`} aria-pressed={activePhoto === index} onClick={() => setActivePhoto(index)}><PropertyPhoto src={src} /></button>)}
-      </div>}
-    </section>
+    <PhotoCarousel key={listing.id} photos={listing.photoUrls} name={listing.name} className="property-gallery" thumbnails />
 
     <div className="property-tabs" aria-label="Property sections"><a href="#property-about">Overview</a><a href="#property-location">Location</a><a href="#property-reviews">Reviews <span>{reviews.length}</span></a></div>
     <div className="property-layout">

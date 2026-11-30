@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:5173"
     google_maps_api_key: str = ""
     seed_demo_data: bool = True
+    photo_bucket: str = ""
+    photo_upload_dir: str = "./uploads"
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 

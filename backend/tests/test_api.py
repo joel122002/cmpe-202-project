@@ -9,6 +9,8 @@ db_path = Path(test_directory.name) / "test_api.db"
 os.environ["DATABASE_URL"] = f"sqlite:///{db_path}"
 os.environ["AUTH_SECRET"] = "test-secret"
 os.environ["SEED_DEMO_DATA"] = "true"
+os.environ["PHOTO_BUCKET"] = ""
+os.environ["PHOTO_UPLOAD_DIR"] = str(Path(test_directory.name) / "photos")
 
 from fastapi.testclient import TestClient
 
@@ -210,6 +212,148 @@ def test_request_validation_and_business_error_codes():
         duplicate = client.post(f"/api/v1/bookings/{booking['id']}/review", headers=reviewer, json={"rating": 4})
         assert duplicate.status_code == 409
         assert duplicate.json()["error"]["code"] == "REVIEW_ALREADY_EXISTS"
+
+
+def test_address_search_uses_coordinates_and_requires_a_pair():
+    with TestClient(app) as client:
+        params = {
+            "checkIn": (date.today() + timedelta(days=1)).isoformat(),
+            "checkOut": (date.today() + timedelta(days=3)).isoformat(),
+            "guests": 2,
+            "latitude": 30.2672,
+            "longitude": -97.7431,
+        }
+        response = client.get("/api/v1/search/listings", params=params)
+        assert response.status_code == 200
+        assert response.json()["data"]
+        incomplete = client.get("/api/v1/search/listings", params={**params, "longitude": None})
+        assert incomplete.status_code == 400
+
+
+def photo_bytes(color="red"):
+    from io import BytesIO
+    from PIL import Image
+
+    output = BytesIO()
+    image = Image.new("RGB", (20, 10), color)
+    exif = image.getexif()
+    exif[0x010E] = "Private image metadata"
+    image.save(output, format="JPEG", exif=exif)
+    return output.getvalue()
+
+
+def test_photo_upload_permissions_and_listing_order():
+    from io import BytesIO
+    from PIL import Image
+
+    with TestClient(app) as client:
+        host = authorization(client, "host@example.com", "Host123!")
+        customer = authorization(client, "customer@example.com", "Customer123!")
+        admin = authorization(client, "admin@example.com", "Admin123!")
+        for headers, status in (({}, 401), (customer, 403), (admin, 403)):
+            assert client.post("/api/v1/hosts/me/photos", headers=headers, files={"photo": ("test.jpg", photo_bytes(), "image/jpeg")}).status_code == status
+        urls = []
+        for color in ("red", "green", "blue"):
+            response = client.post("/api/v1/hosts/me/photos", headers=host, files={"photo": ("../../test.jpg", photo_bytes(color), "image/jpeg")})
+            assert response.status_code == 201, response.text
+            url = response.json()["data"]["url"]
+            assert url.startswith("/api/v1/photos/") and ".." not in url
+            downloaded = client.get(url)
+            assert downloaded.status_code == 200
+            assert downloaded.headers["content-type"] == "image/jpeg"
+            assert downloaded.headers["x-content-type-options"] == "nosniff"
+            with Image.open(BytesIO(downloaded.content)) as image:
+                assert image.size == (20, 10)
+                assert not image.getexif()
+            urls.append(url)
+        assert len(set(urls)) == 3
+        listing = {
+            "name": "Uploaded Photo Rental", "description": "A photo carousel test",
+            "address": "50 Test Street", "city": "Austin", "state": "TX", "zipCode": "78704",
+            "pricePerNightCents": 10000, "maxGuests": 2, "photoUrls": urls,
+        }
+        response = client.post("/api/v1/listings", headers=host, json=listing)
+        assert response.status_code == 201
+        listing_id = response.json()["data"]["id"]
+        assert response.json()["data"]["photoUrls"] == urls
+        client.post(f"/api/v1/admin/listings/{listing_id}/approve", headers=admin).raise_for_status()
+        listing["photoUrls"] = [urls[2], urls[0], urls[1]]
+        reordered = client.patch(f"/api/v1/listings/{listing_id}", headers=host, json=listing)
+        assert reordered.status_code == 200
+        assert reordered.json()["data"]["status"] == "PENDING_APPROVAL"
+        assert reordered.json()["data"]["photoUrls"] == listing["photoUrls"]
+        client.post(f"/api/v1/admin/listings/{listing_id}/approve", headers=admin).raise_for_status()
+        assert client.get(f"/api/v1/listings/{listing_id}").json()["data"]["photoUrls"] == listing["photoUrls"]
+        rows = client.get("/api/v1/search/listings", params={"checkIn": "2099-11-10", "checkOut": "2099-11-12", "guests": 1}).json()["data"]
+        assert next(row for row in rows if row["id"] == listing_id)["photoUrls"] == listing["photoUrls"]
+        listing["photoUrls"] = [urls[0]]
+        assert client.patch(f"/api/v1/listings/{listing_id}", headers=host, json=listing).json()["data"]["photoUrls"] == [urls[0]]
+        assert client.get("/api/v1/photos/00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000000.jpg").status_code == 404
+        assert client.get("/api/v1/photos/invalid/invalid.jpg").status_code == 400
+
+
+def test_photo_upload_rejects_invalid_and_oversized_images(monkeypatch):
+    from io import BytesIO
+    from PIL import Image
+    from backend.app.modules import photos
+
+    with TestClient(app) as client:
+        host = authorization(client, "host@example.com", "Host123!")
+        for raw in (b"", b"<svg onload='alert(1)'/>", b"not an image"):
+            response = client.post("/api/v1/hosts/me/photos", headers=host, files={"photo": ("fake.jpg", raw, "image/jpeg")})
+            assert response.status_code == 400
+            assert response.json()["error"]["code"] == "PHOTO_INVALID"
+        for format, mime in (("PNG", "image/png"), ("WEBP", "image/webp")):
+            output = BytesIO()
+            Image.new("RGB", (10, 10)).save(output, format=format)
+            assert client.post("/api/v1/hosts/me/photos", headers=host, files={"photo": ("image", output.getvalue(), mime)}).status_code == 201
+        with monkeypatch.context() as patch:
+            patch.setattr(photos, "MAX_PHOTO_BYTES", 10)
+            response = client.post("/api/v1/hosts/me/photos", headers=host, files={"photo": ("large.jpg", photo_bytes(), "image/jpeg")})
+            assert response.status_code == 400
+            assert response.json()["error"]["code"] == "PHOTO_TOO_LARGE"
+        with monkeypatch.context() as patch:
+            patch.setattr(photos, "MAX_PHOTO_PIXELS", 100)
+            response = client.post("/api/v1/hosts/me/photos", headers=host, files={"photo": ("large.jpg", photo_bytes(), "image/jpeg")})
+            assert response.status_code == 400
+            assert response.json()["error"]["code"] == "PHOTO_TOO_LARGE"
+        with monkeypatch.context() as patch:
+            def fail_write(*_):
+                raise OSError("private disk failure")
+            patch.setattr(Path, "write_bytes", fail_write)
+            response = client.post("/api/v1/hosts/me/photos", headers=host, files={"photo": ("image.jpg", photo_bytes(), "image/jpeg")})
+            assert response.status_code == 503
+            assert "private disk failure" not in response.text
+
+
+def test_gcs_photo_upload_read_and_storage_errors(monkeypatch):
+    from unittest.mock import Mock
+    from google.api_core.exceptions import Forbidden, NotFound
+    from backend.app.modules import photos
+
+    cloud_bucket = Mock()
+    monkeypatch.setattr(photos.get_settings(), "photo_bucket", "test-photo-bucket")
+    monkeypatch.setattr(photos, "bucket", lambda: cloud_bucket)
+    with TestClient(app) as client:
+        host = authorization(client, "host@example.com", "Host123!")
+        response = client.post("/api/v1/hosts/me/photos", headers=host, files={"photo": ("image.jpg", photo_bytes(), "image/jpeg")})
+        assert response.status_code == 201
+        url = response.json()["data"]["url"]
+        object_name = url.removeprefix("/api/v1/photos/")
+        cloud_bucket.blob.assert_called_with(object_name)
+        upload = cloud_bucket.blob.return_value.upload_from_string
+        assert upload.call_args.kwargs == {"content_type": "image/jpeg", "if_generation_match": 0}
+        content = upload.call_args.args[0]
+        cloud_bucket.blob.return_value.download_as_bytes.return_value = content
+        assert client.get(url).content == content
+        cloud_bucket.blob.return_value.download_as_bytes.side_effect = NotFound("missing")
+        assert client.get(url).status_code == 404
+        cloud_bucket.blob.return_value.download_as_bytes.side_effect = Forbidden("private cloud failure")
+        assert client.get(url).status_code == 503
+        upload.side_effect = Forbidden("private cloud failure")
+        response = client.post("/api/v1/hosts/me/photos", headers=host, files={"photo": ("image.jpg", photo_bytes(), "image/jpeg")})
+        assert response.status_code == 503
+        assert "private cloud failure" not in response.text
 
 
 def test_analytics_uses_bounded_periods_and_excludes_cancelled_bookings():

@@ -25,6 +25,18 @@ reviewer@example.com / Reviewer123!
 
 The seeded reviewer account owns past bookings and one review for every seeded listing, so the customer catalog has review data by default.
 
+## Listing photo uploads
+
+Install the updated requirements before restarting the backend: `pip install -r requirements.txt`.
+
+`POST /api/v1/hosts/me/photos` accepts one multipart field named `photo` per request and requires a host token. The UI uploads a multi-file selection in order. JPEG, PNG, and WebP images are supported, with limits of 10 MiB and 20 megapixels per photo. The server verifies and decodes each image, applies EXIF orientation, removes metadata, and stores a JPEG with a generated name. Success returns `data: { "url": "/api/v1/photos/{hostId}/{photoId}.jpg" }`.
+
+Without `PHOTO_BUCKET`, files go to `PHOTO_UPLOAD_DIR` (default `./uploads`, relative to the backend process working directory). Docker Compose sets this to `/app/data/uploads` inside the existing persistent backend volume. With `PHOTO_BUCKET` set, the backend uses Google Application Default Credentials to create and read objects in that private bucket. No service-account key file is needed on the GCP VMs.
+
+`GET /api/v1/photos/{hostId}/{photoId}.jpg` serves listing images publicly through the API with JPEG content type and caching. The bucket itself stays private. Uploads use unique object names and do not overwrite existing photos.
+
+Save the returned paths in the listing's existing ordered `photoUrls` array. Removing a photo from that array detaches it from the listing; uploaded files, including uploads from abandoned forms, remain stored. Automatic orphan cleanup is not implemented.
+
 ## Tests
 
 From the repository root:

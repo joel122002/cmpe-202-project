@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from './api'
-import { ConfirmDialog, Message, price, PropertyPhoto, Status } from './Ui'
+import AddressAutocomplete from './AddressAutocomplete'
+import { listingAddressFields } from './address'
+import PhotoEditor from './PhotoEditor'
+import { ConfirmDialog, Message, price, PhotoCarousel, Status } from './Ui'
 
 export function HostListings() {
   const [listings, setListings] = useState(null)
@@ -42,7 +45,7 @@ export function HostListings() {
     {listings?.length === 0 && <div className="workspace-panel workspace-empty"><h2>Your first stay starts here</h2><p>Add a property to send it for review.</p></div>}
     <section className="stack" aria-label="Your properties" aria-busy={busy}>
       {listings?.map(listing => <article className="workspace-panel host-listing" key={listing.id}>
-        <PropertyPhoto src={listing.photoUrls[0]} />
+        <PhotoCarousel photos={listing.photoUrls} name={listing.name} />
         <div className="host-listing-content">
           <Status value={listing.status} />
           <h2>{listing.name}</h2>
@@ -69,6 +72,7 @@ export function ListingForm() {
   const editing = Boolean(id)
   const [form, setForm] = useState(emptyForm)
   const [loadedId, setLoadedId] = useState(null)
+  const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const loading = editing && loadedId !== id
@@ -86,6 +90,7 @@ export function ListingForm() {
 
   async function submit(event) {
     event.preventDefault()
+    if (uploading) return
     setBusy(true)
     setError('')
     try {
@@ -102,7 +107,7 @@ export function ListingForm() {
     finally { setBusy(false) }
   }
 
-  const field = (key, label, type = 'text', props = {}) => <label>{label}<input type={type} value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value })} required {...props} /></label>
+  const field = (key, label, type = 'text', props = {}) => <label>{label}<input type={type} value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value, ...(['city', 'state', 'zipCode'].includes(key) ? { latitude: '', longitude: '' } : {}) })} required {...props} /></label>
   return <>
     <Link className="back-link" to="/host/listings">← My listings</Link>
     <header className="page-heading workspace-heading"><div><h1>{editing ? 'Edit listing' : 'New listing'}</h1><p>Saving sends this property for admin approval.</p></div></header>
@@ -111,7 +116,11 @@ export function ListingForm() {
       <form onSubmit={submit}>
         {field('name', 'Property name')}
         <label>Description<textarea value={form.description} required onChange={e => setForm({ ...form, description: e.target.value })} /></label>
-        {field('address', 'Street address')}
+        <div>
+          <label htmlFor="listing-address">Street address</label>
+          <AddressAutocomplete key={id || 'new'} id="listing-address" value={{ label: form.address }} onChange={address => setForm(current => ({ ...current, ...listingAddressFields(address) }))} placeholder="Start typing a street address" required />
+          <small className="muted">Choose a suggestion to fill City, State, ZIP, and map coordinates, or enter the address manually.</small>
+        </div>
         <div className="form-row">{field('city', 'City')}{field('state', 'State')}{field('zipCode', 'ZIP code')}</div>
         <div className="form-row">
           {field('pricePerNightCents', 'Nightly price (cents)', 'number', { min: 1, step: 1 })}
@@ -121,7 +130,8 @@ export function ListingForm() {
           {field('latitude', 'Latitude (optional)', 'number', { required: false, step: 'any', min: -90, max: 90 })}
           {field('longitude', 'Longitude (optional)', 'number', { required: false, step: 'any', min: -180, max: 180 })}
         </div>
-        <div className="row-actions"><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save listing'}</button><Link className="button" to="/host/listings">Cancel</Link></div>
+        <PhotoEditor key={id || 'new'} photos={form.photoUrls} onChange={photoUrls => setForm(current => ({ ...current, photoUrls }))} disabled={busy} onBusyChange={setUploading} />
+        <div className="row-actions"><button className="primary" disabled={busy || uploading}>{busy ? 'Saving…' : uploading ? 'Uploading photos…' : 'Save listing'}</button><Link className="button" to="/host/listings">Cancel</Link></div>
       </form>
     </section>}
   </>

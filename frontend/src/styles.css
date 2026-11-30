@@ -109,7 +109,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid #6ca58c; outline-offs
 .detail-photo { height: clamp(280px, 42vw, 520px); border-radius: 20px; box-shadow: var(--shadow); }
 .detail .stay-price strong { color: var(--ink); font-size: 1.5rem; }
 .host-listing, .stay-booking { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
-.host-listing > .property-photo, .stay-booking > .property-photo { min-height: 220px; }
+.host-listing > .photo-gallery, .stay-booking > .property-photo { min-height: 220px; }
 .host-listing-content, .stay-booking-content { padding: 1.5rem; min-width: 0; overflow-wrap: anywhere; }
 .host-listing-content h2, .stay-booking-content h2 { margin-top: .8rem; }
 .host-listing-content p, .stay-booking-content p { color: var(--muted); line-height: 1.6; }
@@ -197,7 +197,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid #6ca58c; outline-offs
 }
 @media (max-width: 550px) {
   .host-listing, .stay-booking, .moderation-row { grid-template-columns: minmax(0, 1fr); }
-  .host-listing > .property-photo, .stay-booking > .property-photo { height: 200px; min-height: 0; }
+  .host-listing > .photo-gallery, .stay-booking > .property-photo { height: 200px; min-height: 0; }
   .moderation-photo { height: 200px; }
   .analytics-metrics { gap: .75rem; }
   .analytics-metrics > div { padding: 1rem; }
@@ -232,20 +232,36 @@ html { scroll-behavior: smooth; scroll-padding-top: 110px; }
 .search-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.4rem; }
 .search-section-heading h1 { font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 650; letter-spacing: -.045em; line-height: 1.2; margin: 0; }
 .search-step { flex-shrink: 0; color: #81907e; font-size: .7rem; }
-.landing-search-form { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, .9fr) repeat(2, minmax(0, 1.15fr)) minmax(0, .6fr) minmax(0, 1.3fr); align-items: end; width: 100%; max-width: 100%; min-width: 0; gap: .8rem; padding: 1.25rem; border-radius: 20px; background: #fffefa; box-shadow: 0 12px 35px #283c2d08; }
+.landing-search-form { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: stretch; width: 100%; max-width: 100%; min-width: 0; gap: 1rem .8rem; padding: 1.25rem; border-radius: 20px; background: #fffefa; box-shadow: 0 12px 35px #283c2d08; }
+.landing-search-form .search-location { grid-column: span 3; }
+.landing-search-form .search-date { grid-column: span 3; }
+.landing-search-form .search-guests { grid-column: span 2; }
+.landing-search-form .search-submit { grid-column: span 4; }
 .landing-search-form > * { min-width: 0; }
 .landing-search-form label, .landing-search-form input, .landing-search-form button { white-space: nowrap; }
 .landing-search-form .search-submit { min-width: 0; min-height: 47px; display: flex; flex-wrap: nowrap; justify-content: space-between; gap: .5rem; align-self: end; padding-inline: 1rem; font-size: .85rem; }
 .landing-search-form .search-submit-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: inherit; }
 .search-submit > span[aria-hidden] { flex-shrink: 0; font-size: 1.3rem; }
-.search-location { min-width: 0; }
-.search-location label { margin-bottom: .42rem; }
+.search-location { display: grid; grid-template-rows: auto 1fr; gap: .42rem; min-width: 0; }
+.landing-search-form label { margin: 0; gap: .42rem; }
 .landing-search-form input { width: 100%; max-width: 100%; min-width: 0; background: white; font-weight: 500; }
+.landing-search-form .address-autocomplete input { width: 100%; min-height: 47px; font-size: .82rem; font-weight: 500; }
+.landing-search-form .address-autocomplete input::placeholder { color: hsl(0, 0%, 50%); font-weight: 400; opacity: 1; }
+.landing-search-form .search-date input, .landing-search-form .search-guests input { min-height: 47px; font-size: .82rem; font-weight: 500; }
+.landing-search-form .search-guests input { width: 4rem; }
+.address-autocomplete { position: relative; width: 100%; min-width: 0; }
+.address-suggestions { position: absolute; z-index: 30; top: calc(100% + .3rem); left: 0; width: 100%; margin: 0; padding: .35rem; list-style: none; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 12px 30px #283c2d18; }
+.landing-search-form .address-suggestions { width: max(100%, 23rem); }
+.address-suggestions button { display: block; width: 100%; padding: .6rem .7rem; border: 0; border-radius: 7px; background: transparent; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.address-suggestions button:hover, .address-suggestions button:focus-visible { background: var(--soft); }
+.address-suggestions .suggestion-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; overflow: hidden; }
+.address-suggestions small { display: block; margin-top: .15rem; color: var(--muted); font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .landing-search-form .location__control { border-color: #d5e0da; border-radius: 10px; min-height: 47px; min-width: 0; background: white; box-shadow: none; }
 .landing-search-form .location__control--is-focused { border-color: #6ca58c; box-shadow: 0 0 0 4px #6ca58c24; }
 .landing-search-form .location__value-container { padding: .25rem .75rem; font-size: .82rem; min-width: 0; flex-wrap: nowrap; }
 .landing-search-form .location__placeholder, .landing-search-form .location__single-value, .landing-search-form .location__input-container { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .landing-search-form .location__input-container { margin: 0; padding: 0; }
+.landing-search-form .location__indicator { padding-inline: .35rem; }
 .location__menu-portal .location__menu { z-index: 4; font-size: .85rem; }
 .location__menu-portal .location__option--is-focused { background: var(--soft); }
 .location__menu-portal .location__option--is-selected { background: var(--green); }
@@ -268,12 +284,10 @@ html { scroll-behavior: smooth; scroll-padding-top: 110px; }
 .landing-listings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .landing-listings .listing-card { animation: landing-enter .6s ease both; animation-delay: calc(var(--card-order) * 70ms); }
 .stay-card-media { position: relative; overflow: hidden; }
-.stay-card-media .property-photo { height: 230px; }
+.stay-card-media .photo-carousel { height: 230px; }
 .stay-card-media img { transition: transform .7s cubic-bezier(.2, .7, .2, 1); }
 .listing-card:hover .stay-card-media img { transform: scale(1.055); }
 .stay-card-rating { position: absolute; top: 1rem; left: 1rem; padding: .5rem .7rem; border-radius: 100px; background: #fffffff0; color: var(--ink); font-size: .7rem; font-weight: 700; }
-.stay-card-arrow { position: absolute; right: 1rem; bottom: 1rem; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #fffffff0; color: var(--green); font-size: 1.2rem; transition: transform .2s; }
-.listing-card:hover .stay-card-arrow { transform: rotate(45deg); }
 .listing-card-content .stay-card-location { color: #7e8c76; font-size: .7rem; letter-spacing: .04em; }
 .listing-card-content h3 { margin: .6rem 0 1.1rem; font-size: 1.15rem; line-height: 1.4; font-weight: 650; }
 .stay-card-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .75rem; }
@@ -285,7 +299,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 110px; }
 @keyframes landing-enter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 1100px) {
   .landing-search-form { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .landing-search-form .search-location { grid-column: span 4; }
+  .landing-search-form .search-location { grid-column: span 3; }
   .landing-search-form .search-date { grid-column: span 3; }
   .landing-search-form .search-guests { grid-column: span 2; }
   .landing-search-form .search-submit { grid-column: span 4; }
@@ -294,6 +308,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 110px; }
   .landing-search-form { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 1rem; gap: 1rem; }
   .landing-search-form .search-location, .landing-search-form .search-date, .landing-search-form .search-guests, .landing-search-form .search-submit { grid-column: span 1; }
   .landing-search-form .search-location:first-child { grid-column: span 2; }
+  .landing-search-form .address-suggestions { width: 100%; }
   .landing-search-form input { padding-inline: .5rem; font-size: .8rem; }
   .landing-search-form .search-submit { padding-inline: .65rem; }
 }
@@ -338,12 +353,6 @@ html { scroll-behavior: smooth; scroll-padding-top: 110px; }
 .property-rating strong { display: block; font-size: .95rem; }
 .property-rating small { display: block; margin-top: .25rem; color: var(--muted); font-size: .7rem; }
 .property-cover { position: relative; height: clamp(280px, 36vw, 440px); border-radius: 24px; overflow: hidden; background: var(--soft); }
-.property-cover-photo { position: relative; width: 100%; height: 100%; background: radial-gradient(ellipse at 50% 80%, #dce6d6, #ecf1e7); }
-.property-cover-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center center; }
-.property-cover-photo > span { padding: 1rem; font-size: 1rem; color: #71836a; }
-.property-photo-count { position: absolute; bottom: 1.2rem; right: 1.2rem; padding: .55rem .85rem; background: #ffffffed; border-radius: 100px; font-size: .75rem; font-weight: 700; }
-.property-gallery-controls { position: absolute; bottom: 1rem; left: 1.2rem; display: flex; gap: .5rem; }
-.property-gallery-controls button { width: 38px; height: 38px; padding: 0; border: 1px solid #ffffff80; border-radius: 50%; background: #fffffff0; }
 .property-thumbnails { display: flex; gap: .7rem; overflow-x: auto; padding: .9rem .25rem .25rem; }
 .property-thumbnails > button { flex: 0 0 96px; height: 70px; padding: 3px; border: 2px solid transparent; border-radius: 12px; background: transparent; }
 .property-thumbnails > button[aria-pressed="true"] { border-color: var(--green); }
@@ -545,6 +554,31 @@ html { scroll-behavior: smooth; scroll-padding-top: 110px; }
   .trip-card-total { padding: 1.1rem 1.25rem; }
   .trip-card-actions { width: 100%; margin: .3rem 0 0; }
   .trip-card-actions > * { flex: 1; }
+}
+.photo-gallery { min-width: 0; }
+.photo-carousel { position: relative; height: 100%; min-height: 180px; overflow: hidden; background: var(--soft); }
+.photo-carousel .carousel-photo, .carousel-photo-link { display: block; width: 100%; height: 100%; min-height: inherit; }
+.photo-carousel .carousel-photo { display: grid; }
+.photo-carousel .carousel-photo img { width: 100%; height: 100%; object-fit: cover; }
+.carousel-count { position: absolute; right: .8rem; bottom: .8rem; background: #18304be6; color: white; padding: .35rem .6rem; border-radius: 20px; font-size: .75rem; pointer-events: none; }
+.carousel-controls { position: absolute; inset: 50% .6rem auto; display: flex; justify-content: space-between; transform: translateY(-50%); pointer-events: none; }
+.carousel-controls button { pointer-events: auto; width: 36px; height: 36px; padding: 0; border-radius: 50%; background: #fffffff0; color: var(--ink); border: 1px solid #d5e0da; }
+.property-gallery .photo-carousel { height: clamp(280px, 36vw, 440px); }
+.moderation-photo .photo-carousel { height: 180px; min-height: 0; }
+.host-listing > .photo-gallery .photo-carousel { height: 100%; }
+.host-listing > .photo-gallery { height: 220px; }
+.listing-card > .listing-card-content { display: block; }
+.photo-editor { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem; }
+.photo-editor legend { font-weight: 750; }
+.photo-editor .muted { font-size: .85rem; line-height: 1.6; }
+.photo-editor-list { display: grid; gap: 1rem; list-style: none; margin: 1rem 0 0; padding: 0; }
+.photo-editor-list li { display: flex; align-items: center; gap: 1rem; padding: .8rem; border: 1px solid var(--line); border-radius: 10px; }
+.photo-editor-list .property-photo { width: 120px; height: 90px; flex-shrink: 0; border-radius: 8px; }
+.photo-editor-list .row-actions { margin-top: .6rem; flex-wrap: wrap; }
+@media (max-width: 540px) {
+  .photo-editor-list li { align-items: stretch; flex-direction: column; }
+  .photo-editor-list .property-photo { width: 100%; height: 160px; }
+  .property-gallery .photo-carousel { height: 270px; }
 }
 /* Login shares the landing page's rotating landmark scene. */
 .auth-shell { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(2rem, 5vw, 4rem); max-width: 1080px; margin: -.75rem auto 0; }

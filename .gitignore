@@ -11,3 +11,4 @@ dist/
 *.tfstate.*
 terraform.tfvars
 crash.log
+uploads/
