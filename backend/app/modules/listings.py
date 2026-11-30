@@ -99,8 +99,8 @@ def update(db: Session, host: User, listing_id: str, data: ListingInput) -> List
     return listing
 
 
-def remove(db: Session, host: User, listing_id: str) -> None:
-    listing = get_owned(db, host, listing_id)
+def remove(db: Session, actor: User, listing_id: str) -> None:
+    listing = get_visible(db, listing_id, actor) if actor.role == "ADMIN" else get_owned(db, actor, listing_id)
     listing.status = ListingStatus.REMOVED.value
     db.commit()
 

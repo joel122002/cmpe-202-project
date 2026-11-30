@@ -75,7 +75,7 @@ def test_core_customer_host_admin_flow():
             headers={"Authorization": f"Bearer {review_author_token}"},
         )
         assert reviewer_bookings.status_code == 200
-        assert len(reviewer_bookings.json()["data"]) >= 22
+        assert len(reviewer_bookings.json()["data"]) >= 21
 
         review_bookings = client.get("/api/v1/bookings", headers={"Authorization": f"Bearer {review_token}"})
         assert review_bookings.json()["data"][0]["listingPhotoUrl"]
@@ -250,6 +250,65 @@ def test_address_search_uses_coordinates_and_requires_a_pair():
         assert incomplete.status_code == 400
 
 
+def test_admin_removal_permissions_visibility_and_booking_history():
+    with TestClient(app) as client:
+        admin = authorization(client, "admin@example.com", "Admin123!")
+        host = authorization(client, "host@example.com", "Host123!")
+        customer = authorization(client, "customer@example.com", "Customer123!")
+        payload = {
+            "name": "Admin Removal Rental", "description": "A test rental",
+            "address": "30 Test Street", "city": "Austin", "state": "TX", "zipCode": "78704",
+            "pricePerNightCents": 10000, "maxGuests": 2,
+        }
+        for status in ("PENDING_APPROVAL", "APPROVED", "REJECTED"):
+            created = client.post("/api/v1/listings", headers=host, json=payload)
+            assert created.status_code == 201
+            listing_id = created.json()["data"]["id"]
+            path = f"/api/v1/admin/listings/{listing_id}"
+            if status != "PENDING_APPROVAL":
+                action = "approve" if status == "APPROVED" else "reject"
+                client.post(f"{path}/{action}", headers=admin).raise_for_status()
+
+            for headers, expected in (({}, 401), (host, 403), (customer, 403)):
+                assert client.get("/api/v1/admin/listings", headers=headers).status_code == expected
+                assert client.delete(path, headers=headers).status_code == expected
+            rows = client.get("/api/v1/admin/listings", headers=admin).json()["data"]
+            assert next(row for row in rows if row["id"] == listing_id)["status"] == status
+
+            booking = {"listingId": listing_id, "checkIn": "2099-08-10", "checkOut": "2099-08-12", "guests": 1}
+            if status == "APPROVED":
+                booked = client.post("/api/v1/bookings", headers=customer, json=booking)
+                assert booked.status_code == 201
+                booking_id = booked.json()["data"]["id"]
+
+            removed = client.delete(path, headers=admin)
+            assert removed.status_code == 200
+            assert removed.json() == {"data": None, "error": None}
+            assert client.get(f"/api/v1/listings/{listing_id}", headers=host).json()["data"]["status"] == "REMOVED"
+            for headers in ({}, customer):
+                assert client.get(f"/api/v1/listings/{listing_id}", headers=headers).status_code == 404
+            for queue in ("/api/v1/admin/listings", "/api/v1/admin/listings/pending"):
+                assert all(row["id"] != listing_id for row in client.get(queue, headers=admin).json()["data"])
+            search = client.get("/api/v1/search/listings", params={"checkIn": "2099-09-10", "checkOut": "2099-09-12", "guests": 1})
+            assert search.status_code == 200
+            assert all(row["id"] != listing_id for row in search.json()["data"])
+            blocked = client.post("/api/v1/bookings", headers=customer, json=booking)
+            assert blocked.status_code == 404
+            assert blocked.json()["error"]["code"] == "LISTING_NOT_APPROVED"
+            assert client.post(f"{path}/approve", headers=admin).status_code == 400
+            assert client.delete(path, headers=admin).status_code == 200
+
+            if status == "APPROVED":
+                bookings = client.get("/api/v1/bookings", headers=customer).json()["data"]
+                preserved = next(row for row in bookings if row["id"] == booking_id)
+                assert preserved["status"] == "CONFIRMED"
+                assert preserved["listingName"] == payload["name"]
+
+        missing = client.delete("/api/v1/admin/listings/missing", headers=admin)
+        assert missing.status_code == 404
+        assert missing.json()["error"]["message"] == "Listing was not found"
+
+
 def test_host_profile_privacy_and_shared_contact_hours():
     with TestClient(app) as client:
         client.post("/api/v1/auth/register", json={
@@ -324,6 +383,55 @@ def test_host_profile_privacy_and_shared_contact_hours():
         client.post(f"/api/v1/bookings/{bookings[0]}/cancel", headers=customer).raise_for_status()
         assert client.get(contact_path, headers=customer).status_code == 403
         assert client.get("/api/v1/bookings/nonexistent/host-contact", headers=customer).status_code == 404
+
+
+def test_seed_backfills_demo_host_profiles_and_preserves_edits():
+    from sqlalchemy import create_engine, func, select
+    from sqlalchemy.orm import Session
+
+    from backend.app.db import Base
+    from backend.app.models import Booking, HostProfile, Listing, Role, User
+    from backend.app.modules.hosts import to_dict
+    from backend.app.schemas import HostProfileInput
+    from backend.app.seed import seed_demo_data
+
+    engine = create_engine("sqlite://")
+    try:
+        Base.metadata.create_all(engine)
+        with Session(engine) as db:
+            seed_demo_data(db)
+            hosts = db.scalars(select(User).where(User.role == Role.HOST.value).order_by(User.email)).all()
+            assert len(hosts) == 3
+            profiles = [db.get(HostProfile, host.id) for host in hosts]
+            assert all(profiles)
+            assert len({profile.phone for profile in profiles}) == 3
+            for host, profile in zip(hosts, profiles):
+                validated = HostProfileInput.model_validate(to_dict(profile))
+                assert validated.contactEmail == host.email
+                assert any(hours is None for hours in validated.weeklyAvailability.values())
+                assert any(hours is not None for hours in validated.weeklyAvailability.values())
+            original_counts = [db.scalar(select(func.count()).select_from(model)) for model in (User, Listing, Booking)]
+            seeded_listings = db.scalars(select(Listing).order_by(Listing.name)).all()
+            assert all(len(listing.photo_urls) == 3 for listing in seeded_listings)
+            seeded_listings[0].photo_urls = seeded_listings[0].photo_urls[:1]
+            custom_order = list(reversed(seeded_listings[1].photo_urls))
+            seeded_listings[1].photo_urls = custom_order
+            profiles[0].phone = "+1 415 555 0199"
+            profiles[0].timezone = "America/Los_Angeles"
+            profiles[0].weekly_availability = {day: None for day in profiles[0].weekly_availability}
+            edited = to_dict(profiles[0])
+            db.delete(profiles[1])
+            db.commit()
+            seed_demo_data(db)
+            db.expire_all()
+            assert to_dict(db.get(HostProfile, hosts[0].id)) == edited
+            assert db.get(HostProfile, hosts[1].id).contact_email == hosts[1].email
+            assert db.scalar(select(func.count()).select_from(HostProfile)) == 3
+            assert len(seeded_listings[0].photo_urls) == 1
+            assert seeded_listings[1].photo_urls == custom_order
+            assert [db.scalar(select(func.count()).select_from(model)) for model in (User, Listing, Booking)] == original_counts
+    finally:
+        engine.dispose()
 
 
 def photo_bytes(color="red"):

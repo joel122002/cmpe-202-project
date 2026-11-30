@@ -23,7 +23,9 @@ admin@example.com    / Admin123!
 reviewer@example.com / Reviewer123!
 ```
 
-The seeded reviewer account owns past bookings and one review for every seeded listing, so the customer catalog has review data by default.
+The seeded reviewer account owns a past booking and review for each approved demo property. Each approved property gets 3–8 past guest stays with varied ratings and comments, plus future and cancelled reservations. Pending properties receive no bookings or reviews. The named core demo scenarios keep their existing credentials and dates relative to the first seed. New extra properties vary in price, capacity, host, and photo order.
+
+Seed helpers validate stay lengths, guest capacity, property approval, customer ownership, and review eligibility, and skip conflicting confirmed dates. Saved guest/property pairs and the first seed date keep runs on later days from creating duplicate stays or changing saved fixtures. Existing cancellations, edits, and reviews are preserved. Rerunning does not repair legacy overlaps or refresh old fixtures. Set `SEED_DEMO_DATA=false` when restarting an existing app without adding seed data.
 
 ## Listing photo uploads
 

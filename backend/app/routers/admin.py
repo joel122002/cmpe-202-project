@@ -10,6 +10,20 @@ from ..modules import analytics, listings
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
+@router.get("/listings", response_model=dict)
+def all_listings(_: User = Depends(require_role(Role.ADMIN)), db: Session = Depends(get_db)):
+    rows = db.scalars(
+        select(Listing).where(Listing.status != ListingStatus.REMOVED.value).order_by(Listing.created_at.desc())
+    ).all()
+    return {"data": [listings.to_dict(row) for row in rows], "error": None}
+
+
+@router.delete("/listings/{listing_id}", response_model=dict)
+def remove(listing_id: str, admin: User = Depends(require_role(Role.ADMIN)), db: Session = Depends(get_db)):
+    listings.remove(db, admin, listing_id)
+    return {"data": None, "error": None}
+
+
 @router.get("/listings/pending", response_model=dict)
 def pending(_: User = Depends(require_role(Role.ADMIN)), db: Session = Depends(get_db)):
     rows = db.scalars(select(Listing).where(Listing.status == ListingStatus.PENDING_APPROVAL.value)).all()
