@@ -33,6 +33,11 @@ def get_booking(booking_id: str, actor: User = Depends(current_user), db: Sessio
     return {"data": service.to_dict(booking, db.get(Listing, booking.listing_id)), "error": None}
 
 
+@router.get("/{booking_id}/host-contact", response_model=dict)
+def host_contact(booking_id: str, customer: User = Depends(require_role(Role.CUSTOMER)), db: Session = Depends(get_db)):
+    return {"data": service.host_contact(db, customer, booking_id), "error": None}
+
+
 @router.post("/{booking_id}/cancel", response_model=dict)
 def cancel(booking_id: str, customer: User = Depends(require_role(Role.CUSTOMER)), db: Session = Depends(get_db)):
     booking = service.cancel(db, customer, booking_id)

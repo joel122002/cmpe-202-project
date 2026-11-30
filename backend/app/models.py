@@ -47,6 +47,16 @@ class User(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
 
 
+class HostProfile(Base):
+    __tablename__ = "host_profiles"
+
+    host_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    contact_email: Mapped[str] = mapped_column(String(255))
+    phone: Mapped[str] = mapped_column(String(30))
+    timezone: Mapped[str] = mapped_column(String(100))
+    weekly_availability: Mapped[dict] = mapped_column(JSON)
+
+
 class Listing(Base):
     __tablename__ = "listings"
 

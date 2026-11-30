@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { bookingCategory, filterBookings } from './bookings'
 import { api, readSearchPreferences, saveSearchPreferences } from './api'
+import { HostContact } from './HostProfile'
 import { ConfirmDialog, displayDate, Message, price, PhotoCarousel, PropertyPhoto, Status } from './Ui'
 
 export function ListingPage({ user }) {
@@ -122,21 +124,21 @@ export function ListingPage({ user }) {
   </article>
 }
 
-export function BookingsPage() {
+export function BookingsPage({ host = false }) {
   const [bookings, setBookings] = useState(null)
   const [error, setError] = useState('')
   const [cancelling, setCancelling] = useState(null)
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState('')
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useState(host ? 'upcoming' : 'all')
 
   useEffect(() => {
     const controller = new AbortController()
-    api('/bookings', { signal: controller.signal }).then(setBookings).catch(err => {
+    api(host ? '/hosts/me/bookings' : '/bookings', { signal: controller.signal }).then(setBookings).catch(err => {
       if (!controller.signal.aborted) setError(err.message)
     })
     return () => controller.abort()
-  }, [])
+  }, [host])
 
   async function cancel(booking) {
     setCancelling(null)
@@ -153,38 +155,40 @@ export function BookingsPage() {
 
   const today = new Date()
   const todayDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
-  const category = booking => booking.status === 'CANCELLED' ? 'cancelled' : booking.checkOut < todayDate ? 'past' : 'upcoming'
+  const category = booking => bookingCategory(booking, todayDate)
   const counts = { all: bookings?.length ?? 0, upcoming: 0, past: 0, cancelled: 0 }
   bookings?.forEach(booking => counts[category(booking)]++)
-  const filtered = bookings?.filter(booking => filter === 'all' || category(booking) === filter)
+  const filtered = bookings && filterBookings(bookings, filter, todayDate, host)
   const dateParts = value => {
     const date = new Date(`${value}T00:00:00Z`)
     return { day: date.getUTCDate(), month: date.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }), year: date.getUTCFullYear() }
   }
   return <div className="trips-page">
-    <header className="trips-heading"><div><p className="eyebrow">Your stays, all in one place</p><h1>My bookings</h1><p>From your next getaway to the places you’ve already called home.</p></div><Link className="button primary" to="/search">Plan another stay <span aria-hidden="true">↗</span></Link></header>
+    <header className="trips-heading"><div><p className="eyebrow">Your stays, all in one place</p><h1>{host ? 'Property bookings' : 'My bookings'}</h1><p>{host ? 'Reservations across your properties, with the nearest stays first.' : 'From your next getaway to the places you’ve already called home.'}</p></div>{!host && <Link className="button primary" to="/search">Plan another stay <span aria-hidden="true">↗</span></Link>}</header>
     <dl className="trips-summary"><div><dt>Total reservations</dt><dd>{bookings ? counts.all : '—'}<small>stays booked</small></dd></div><div><dt>Current & upcoming</dt><dd>{bookings ? counts.upcoming : '—'}<small>stays ahead</small></dd></div><div><dt>Past stays</dt><dd>{bookings ? counts.past : '—'}<small>places remembered</small></dd></div></dl>
     <Message error={error} />
     {feedback && <p className="success-message" role="status">{feedback}</p>}
     {bookings && bookings.length > 0 && <div className="trips-filters" aria-label="Filter bookings">
-      {[['all', 'All stays'], ['upcoming', 'Current & upcoming'], ['past', 'Past stays'], ['cancelled', 'Cancelled']].map(([value, label]) => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label} <span>{counts[value]}</span></button>)}
+      {(host ? [['upcoming', 'Current & upcoming'], ['past', 'Past bookings'], ['cancelled', 'Cancelled']] : [['all', 'All stays'], ['upcoming', 'Current & upcoming'], ['past', 'Past stays'], ['cancelled', 'Cancelled']]).map(([value, label]) => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label} <span>{counts[value]}</span></button>)}
     </div>}
     {!bookings && !error && <><p role="status" className="muted">Getting your stays ready…</p><div className="trip-skeleton" aria-hidden="true" /></>}
-    {bookings && filtered.length === 0 && <div className="trip-empty"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="8" y="9" width="32" height="31" rx="6" /><path d="M8 19h32M17 5v8m14-8v8m-13 16 4 4 9-9" /></svg><h2>{bookings.length === 0 ? 'Your next getaway starts here.' : 'No stays in this chapter yet.'}</h2><p>{bookings.length === 0 ? 'Find a place that fits your plans. Your reservations will be right here.' : 'Choose another filter to see your reservations, or start planning a new stay.'}</p>{filter === 'all' ? <Link className="button primary" to="/search">Explore stays ↗</Link> : <button onClick={() => setFilter('all')}>Show all stays</button>}</div>}
+    {host && bookings && filtered.length === 0 && <p className="workspace-empty">No {filter} bookings for your properties.</p>}
+    {!host && bookings && filtered.length === 0 && <div className="trip-empty"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="8" y="9" width="32" height="31" rx="6" /><path d="M8 19h32M17 5v8m14-8v8m-13 16 4 4 9-9" /></svg><h2>{bookings.length === 0 ? 'Your next getaway starts here.' : 'No stays in this chapter yet.'}</h2><p>{bookings.length === 0 ? 'Find a place that fits your plans. Your reservations will be right here.' : 'Choose another filter to see your reservations, or start planning a new stay.'}</p>{filter === 'all' ? <Link className="button primary" to="/search">Explore stays ↗</Link> : <button onClick={() => setFilter('all')}>Show all stays</button>}</div>}
     <section className="trip-list" aria-label="Your bookings" aria-busy={busy}>
       {filtered?.map(booking => {
         const checkIn = dateParts(booking.checkIn)
         const checkOut = dateParts(booking.checkOut)
         const nights = Math.round((new Date(booking.checkOut) - new Date(booking.checkIn)) / 86400000)
-        const tripLabel = booking.status === 'CANCELLED' ? 'Cancelled reservation' : booking.checkOut < todayDate ? 'A stay to remember' : booking.checkIn <= todayDate ? 'Your current stay' : 'Your next getaway'
+        const tripLabel = booking.status === 'CANCELLED' ? 'Cancelled reservation' : booking.checkOut <= todayDate ? 'A stay to remember' : booking.checkIn <= todayDate ? 'Your current stay' : 'Your next getaway'
         return <article className="trip-card" key={booking.id}>
           <div className="trip-card-media"><PropertyPhoto className="trip-card-photo" src={booking.listingPhotoUrl} alt={booking.listingName || 'Booked property'} /><Status value={booking.status} /></div>
           <div className="trip-card-main"><p className="eyebrow">{tripLabel}</p><h2>{booking.listingName || 'Property'}</h2>
             <dl className="trip-date-range"><div><dt>Check-in</dt><dd><time dateTime={booking.checkIn} aria-label={displayDate(booking.checkIn)}><strong>{checkIn.day}</strong><span>{checkIn.month}<small>{checkIn.year}</small></span></time></dd></div><span className="trip-date-arrow" aria-hidden="true">→</span><div><dt>Check-out</dt><dd><time dateTime={booking.checkOut} aria-label={displayDate(booking.checkOut)}><strong>{checkOut.day}</strong><span>{checkOut.month}<small>{checkOut.year}</small></span></time></dd></div></dl>
+            {!host && booking.status === 'CONFIRMED' && <HostContact bookingId={booking.id} />}
             <div className="trip-card-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="9" cy="7" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-17a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 5v2" /></svg>{booking.guests} {booking.guests === 1 ? 'guest' : 'guests'}</span><span>·</span><span>{nights} {nights === 1 ? 'night' : 'nights'}</span></div>
           </div>
           <div className="trip-card-total"><p>Reservation total</p><strong>{price(booking.totalCostCents)}</strong><span className="trip-card-reference">REF {booking.id.slice(0, 8).toUpperCase()}</span>
-            {booking.status === 'CONFIRMED' && <div className="trip-card-actions">{booking.checkOut < todayDate && <Link className="button primary" to={`/bookings/${booking.id}/review`}>Review stay ↗</Link>}<button className="trip-cancel" disabled={busy} onClick={() => setCancelling(booking)}>Cancel booking</button></div>}
+            {!host && booking.status === 'CONFIRMED' && <div className="trip-card-actions">{booking.checkOut < todayDate && <Link className="button primary" to={`/bookings/${booking.id}/review`}>Review stay ↗</Link>}<button className="trip-cancel" disabled={busy} onClick={() => setCancelling(booking)}>Cancel booking</button></div>}
           </div>
         </article>
       })}

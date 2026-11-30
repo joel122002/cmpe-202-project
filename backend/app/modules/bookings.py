@@ -8,6 +8,7 @@ from ..errors import APIError
 from ..models import Booking, BookingStatus, Listing, ListingStatus, User
 from ..schemas import BookingInput
 from .common import nights
+from . import hosts
 
 booking_lock = Lock()
 
@@ -73,6 +74,18 @@ def get_for_actor(db: Session, actor: User, booking_id: str) -> Booking:
     if not allowed:
         raise HTTPException(403, "Booking is not accessible")
     return booking
+
+
+def host_contact(db: Session, customer: User, booking_id: str) -> dict | None:
+    booking = get_for_actor(db, customer, booking_id)
+    if booking.customer_id != customer.id or booking.status != BookingStatus.CONFIRMED.value:
+        raise HTTPException(403, "Host contact details require your confirmed booking")
+    listing = db.get(Listing, booking.listing_id)
+    profile = hosts.get_profile(db, listing.host_id)
+    if profile is None:
+        return None
+    host = db.get(User, listing.host_id)
+    return {"name": host.name, **hosts.to_dict(profile)}
 
 
 def cancel(db: Session, customer: User, booking_id: str) -> Booking:

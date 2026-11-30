@@ -1,7 +1,8 @@
 from datetime import date
-from typing import Any
+from typing import Any, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from .models import BookingStatus, ListingStatus, Role
 
@@ -45,6 +46,53 @@ class UserOut(BaseModel):
 class AuthData(BaseModel):
     token: str
     user: UserOut
+
+
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+Weekday = Literal["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+
+class ContactHours(RequestBody):
+    start: str = Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
+    end: str = Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
+
+    @model_validator(mode="after")
+    def ordered_hours(self):
+        if self.start >= self.end:
+            raise ValueError("Contact hours must end after they start on the same day")
+        return self
+
+
+class HostProfileInput(RequestBody):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    contactEmail: EmailStr = Field(max_length=255)
+    phone: str = Field(min_length=7, max_length=30, pattern=r"^\+?[0-9 ()-]+$")
+    timezone: str = Field(min_length=1, max_length=100)
+    weeklyAvailability: dict[Weekday, ContactHours | None]
+
+    @field_validator("phone")
+    @classmethod
+    def valid_phone(cls, value):
+        if not 7 <= sum(char.isdigit() for char in value) <= 15:
+            raise ValueError("Phone number must contain 7 to 15 digits")
+        return value
+
+    @field_validator("timezone")
+    @classmethod
+    def valid_timezone(cls, value):
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValueError("Choose a valid IANA timezone, such as America/Los_Angeles")
+        return value
+
+    @field_validator("weeklyAvailability")
+    @classmethod
+    def full_week(cls, value):
+        if set(value) != set(WEEKDAYS):
+            raise ValueError("Provide all seven weekdays; use null for unavailable days")
+        return value
 
 
 class ListingInput(RequestBody):

@@ -14,6 +14,7 @@ import {
 import { AdminListings } from './Admin'
 import Analytics from './Analytics'
 import { HostListings, ListingForm } from './Host'
+import { HostProfileForm } from './HostProfile'
 import { ListingPage, BookingsPage } from './Stays'
 import { Message } from './Ui'
 import { api, clearSession, readSession, saveSession } from './api'
@@ -26,7 +27,7 @@ function Layout({ user, onLogout }) {
         <nav>
           <NavLink to="/search">Search</NavLink>
           {user?.role === 'CUSTOMER' && <NavLink to="/bookings">My bookings</NavLink>}
-          {user?.role === 'HOST' && <><NavLink to="/host/listings">My listings</NavLink><NavLink to="/host/analytics">Analytics</NavLink></>}
+          {user?.role === 'HOST' && <><NavLink to="/host/listings">My listings</NavLink><NavLink to="/host/bookings">Bookings</NavLink><NavLink to="/host/profile">Contact & hours</NavLink><NavLink to="/host/analytics">Analytics</NavLink></>}
           {user?.role === 'ADMIN' && <><NavLink to="/admin/listings">Moderation</NavLink><NavLink to="/admin/analytics">Analytics</NavLink></>}
           {user ? <button className="link-button" onClick={onLogout}>Log out</button> : <Link to="/login">Log in</Link>}
         </nav>
@@ -125,9 +126,11 @@ export default function App() {
       <Route path="/bookings" element={<Protected user={user} roles={['CUSTOMER']}><BookingsPage /></Protected>} />
       <Route path="/bookings/:id/review" element={<Protected user={user} roles={['CUSTOMER']}><ReviewPage /></Protected>} />
       <Route path="/host/listings" element={<Protected user={user} roles={['HOST']}><HostListings /></Protected>} />
+      <Route path="/host/bookings" element={<Protected user={user} roles={['HOST']}><BookingsPage host /></Protected>} />
       <Route path="/host/listings/new" element={<Protected user={user} roles={['HOST']}><ListingForm /></Protected>} />
       <Route path="/host/listings/:id/edit" element={<Protected user={user} roles={['HOST']}><ListingForm /></Protected>} />
       <Route path="/host/analytics" element={<Protected user={user} roles={['HOST']}><Analytics /></Protected>} />
+      <Route path="/host/profile" element={<Protected user={user} roles={['HOST']}><HostProfileForm /></Protected>} />
       <Route path="/admin" element={<Protected user={user} roles={['ADMIN']}><Outlet /></Protected>}>
         <Route index element={<Navigate to="listings" replace />} />
         <Route path="listings" element={<AdminListings />} />

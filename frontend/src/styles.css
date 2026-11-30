@@ -580,6 +580,25 @@ html { scroll-behavior: smooth; scroll-padding-top: 110px; }
   .photo-editor-list .property-photo { width: 100%; height: 160px; }
   .property-gallery .photo-carousel { height: 270px; }
 }
+.host-profile fieldset { display: grid; gap: 1rem; min-width: 0; margin: 0; padding: 1.2rem; border: 1px solid var(--line); border-radius: 12px; }
+.host-profile legend { color: var(--ink); font-weight: 750; padding: 0 .4rem; }
+.host-profile .muted { margin: 0; line-height: 1.6; font-size: .85rem; }
+.host-hours-row { display: grid; grid-template-columns: minmax(120px, 1fr) repeat(2, minmax(0, 1fr)); gap: .8rem; align-items: center; }
+.host-day-toggle { display: flex; align-items: center; gap: .5rem; }
+.host-day-toggle input { width: auto; }
+.field-error { color: #9b2c2c; }
+.host-contact { margin-top: 1rem; font-size: .85rem; overflow-wrap: anywhere; }
+.host-contact section { margin-top: .8rem; }
+.host-contact h3 { font-size: 1rem; }
+.host-contact a { color: var(--green); text-decoration: underline; }
+.host-contact dl { display: grid; gap: .4rem; }
+.host-contact dl > div { display: flex; justify-content: space-between; gap: 1rem; }
+.host-contact dd { margin: 0; }
+@media (max-width: 540px) {
+  .host-profile fieldset { padding: .8rem; }
+  .host-hours-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .host-day-toggle { grid-column: 1 / -1; }
+}
 /* Login shares the landing page's rotating landmark scene. */
 .auth-shell { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(2rem, 5vw, 4rem); max-width: 1080px; margin: -.75rem auto 0; }
 .login-page { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(2rem, 5vw, 4rem); align-items: stretch; min-height: 520px; }

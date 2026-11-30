@@ -8,7 +8,11 @@ export async function api(path, options = {}) {
   const response = await fetch(`${API_URL}${path}`, { ...options, headers })
   if (response.status === 204) return null
   const payload = await response.json()
-  if (!response.ok) throw new Error(payload.error?.message || 'Request failed')
+  if (!response.ok) {
+    const error = new Error(payload.error?.message || 'Request failed')
+    error.fieldErrors = payload.error?.fieldErrors || {}
+    throw error
+  }
   return payload.data
 }
 

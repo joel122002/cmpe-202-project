@@ -27,6 +27,26 @@ def authorization(client: TestClient, email: str, password: str) -> dict:
     return {"Authorization": f"Bearer {token(client, email, password)}"}
 
 
+def test_host_bookings_are_ordered_and_scoped_to_owned_properties():
+    with TestClient(app) as client:
+        assert client.get('/api/v1/hosts/me/bookings').status_code == 401
+        for email, password in [('customer@example.com', 'Customer123!'), ('admin@example.com', 'Admin123!')]:
+            assert client.get('/api/v1/hosts/me/bookings', headers=authorization(client, email, password)).status_code == 403
+        for email in ['host@example.com', 'host.analytics@example.com', 'host.pending@example.com']:
+            headers = authorization(client, email, 'Host123!')
+            listing_ids = {row['id'] for row in client.get('/api/v1/hosts/me/listings', headers=headers).json()['data']}
+            response = client.get('/api/v1/hosts/me/bookings', headers=headers)
+            assert response.status_code == 200
+            rows = response.json()['data']
+            assert all(row['listingId'] in listing_ids for row in rows)
+            assert [row['checkIn'] for row in rows] == sorted(row['checkIn'] for row in rows)
+            if email == 'host@example.com':
+                assert rows
+                assert all(row['listingName'] and row['listingPhotoUrl'] for row in rows)
+                assert any(row['checkOut'] < date.today().isoformat() for row in rows)
+                assert any(row['checkIn'] > date.today().isoformat() for row in rows)
+
+
 def test_core_customer_host_admin_flow():
     with TestClient(app) as client:
         host_token = token(client, "host@example.com", "Host123!")
@@ -230,6 +250,82 @@ def test_address_search_uses_coordinates_and_requires_a_pair():
         assert incomplete.status_code == 400
 
 
+def test_host_profile_privacy_and_shared_contact_hours():
+    with TestClient(app) as client:
+        client.post("/api/v1/auth/register", json={
+            "name": "Contact Host", "email": "contact.host@example.com", "password": "Host123!", "role": "HOST",
+        }).raise_for_status()
+        host = authorization(client, "contact.host@example.com", "Host123!")
+        other_host = authorization(client, "host.pending@example.com", "Host123!")
+        customer = authorization(client, "customer@example.com", "Customer123!")
+        other_customer = authorization(client, "customer.reviewed@example.com", "Customer123!")
+        admin = authorization(client, "admin@example.com", "Admin123!")
+        path = "/api/v1/hosts/me/profile"
+        other_profile = client.get(path, headers=other_host).json()["data"]
+        empty = client.get(path, headers=host).json()["data"]
+        assert empty["phone"] == empty["contactEmail"] == ""
+        assert len(empty["weeklyAvailability"]) == 7
+        assert all(hours is None for hours in empty["weeklyAvailability"].values())
+        profile = {
+            "contactEmail": "guest-contact@example.com", "phone": "+1 (512) 555-0123",
+            "timezone": "America/Los_Angeles", "weeklyAvailability": empty["weeklyAvailability"],
+        }
+        for headers, status in (({}, 401), (customer, 403), (admin, 403)):
+            assert client.get(path, headers=headers).status_code == status
+            assert client.put(path, headers=headers, json=profile).status_code == status
+
+        bookings = []
+        listing_ids = []
+        for index in range(2):
+            listing = client.post("/api/v1/listings", headers=host, json={
+                "name": f"Contact Rental {index}", "description": "Test host contact privacy",
+                "address": "40 Test Street", "city": "Austin", "state": "TX", "zipCode": "78704",
+                "pricePerNightCents": 10000, "maxGuests": 2,
+            })
+            listing.raise_for_status()
+            listing_id = listing.json()["data"]["id"]
+            listing_ids.append(listing_id)
+            client.post(f"/api/v1/admin/listings/{listing_id}/approve", headers=admin).raise_for_status()
+            if index == 1:
+                client.put(path, headers=host, json=profile).raise_for_status()
+                search = client.get("/api/v1/search/listings", params={
+                    "checkIn": "2099-10-10", "checkOut": "2099-10-12", "guests": 1,
+                })
+                assert any(row["id"] == listing_id for row in search.json()["data"])
+            booked = client.post("/api/v1/bookings", headers=customer, json={
+                "listingId": listing_id, "checkIn": "2099-10-10", "checkOut": "2099-10-12", "guests": 1,
+            })
+            assert booked.status_code == 201  # Host contact hours never restrict bookings.
+            bookings.append(booked.json()["data"]["id"])
+            if index == 0:
+                missing = client.get(f"/api/v1/bookings/{bookings[0]}/host-contact", headers=customer)
+                assert missing.status_code == 200
+                assert missing.json()["data"] is None
+
+        profile["weeklyAvailability"]["monday"] = {"start": "10:00", "end": "16:30"}
+        assert client.put(path, headers=host, json=profile).json()["data"] == profile
+        assert client.get(path, headers=host).json()["data"] == profile
+        assert client.get(path, headers=other_host).json()["data"] == other_profile
+        for booking_id in bookings:
+            contact_path = f"/api/v1/bookings/{booking_id}/host-contact"
+            for headers, status in (({}, 401), (other_customer, 403), (other_host, 403), (admin, 403)):
+                assert client.get(contact_path, headers=headers).status_code == status
+            response = client.get(contact_path, headers=customer)
+            assert response.status_code == 200
+            assert response.json()["data"] == {"name": "Contact Host", **profile}
+
+        for listing_id in listing_ids:
+            response = client.get(f"/api/v1/listings/{listing_id}")
+            assert response.json()["data"]["status"] == "APPROVED"
+            assert "contactEmail" not in response.json()["data"]
+            assert profile["phone"] not in response.text
+        assert "contactEmail" not in client.get("/api/v1/auth/me", headers=host).json()["data"]
+        contact_path = f"/api/v1/bookings/{bookings[0]}/host-contact"
+        client.post(f"/api/v1/bookings/{bookings[0]}/cancel", headers=customer).raise_for_status()
+        assert client.get(contact_path, headers=customer).status_code == 403
+        assert client.get("/api/v1/bookings/nonexistent/host-contact", headers=customer).status_code == 404
+
+
 def photo_bytes(color="red"):
     from io import BytesIO
     from PIL import Image
@@ -354,6 +450,28 @@ def test_gcs_photo_upload_read_and_storage_errors(monkeypatch):
         response = client.post("/api/v1/hosts/me/photos", headers=host, files={"photo": ("image.jpg", photo_bytes(), "image/jpeg")})
         assert response.status_code == 503
         assert "private cloud failure" not in response.text
+
+
+def test_host_profile_rejects_invalid_contact_and_schedule():
+    with TestClient(app) as client:
+        host = authorization(client, "host@example.com", "Host123!")
+        path = "/api/v1/hosts/me/profile"
+        original = client.get(path, headers=host).json()["data"]
+        for invalid in (
+            {"contactEmail": "invalid"}, {"phone": "123"}, {"phone": "<script>alert(1)</script>"},
+            {"phone": "+1 234 567 890 123 4567"}, {"timezone": "Mars/Olympus"}, {"timezone": "../UTC"},
+            {"weeklyAvailability": {}}, {"hostId": "someone-else"},
+            *({"weeklyAvailability": {**original["weeklyAvailability"], "monday": hours}} for hours in (
+                {"start": "17:00", "end": "09:00"}, {"start": "09:00", "end": "09:00"},
+                {"start": "24:00", "end": "25:00"}, {"start": "9:00", "end": "17:00"},
+                {"start": "09:00"}, {"start": "09:00", "end": "17:00", "extra": True},
+            )),
+        ):
+            response = client.put(path, headers=host, json={**original, **invalid})
+            assert response.status_code == 400, response.text
+            assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+            assert response.json()["error"]["fieldErrors"]
+        assert client.get(path, headers=host).json()["data"] == original
 
 
 def test_analytics_uses_bounded_periods_and_excludes_cancelled_bookings():
