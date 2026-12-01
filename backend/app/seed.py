@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .models import Booking, BookingStatus, HostProfile, Listing, ListingStatus, Review, Role, User
-from .schemas import BookingInput, ListingInput, RegisterRequest, ReviewInput, WEEKDAYS
+from .schemas import AMENITIES, BookingInput, ListingInput, RegisterRequest, ReviewInput, WEEKDAYS
 from .security import hash_password
 from .modules.common import nights
 
@@ -38,15 +38,32 @@ def get_or_create_user(db: Session, name: str, email: str, password: str, role: 
 
 def get_or_create_listing(db: Session, host: User, values: dict) -> Listing:
     listing = db.scalar(select(Listing).where(Listing.name == values["name"]))
+    # Seeded by name, so each demo home keeps the same amenities in every database.
+    rng = Random(values["name"])
+    amenities = ["Wi-Fi", *rng.sample([item for item in AMENITIES if item != "Wi-Fi"], 5)]
+    times = {
+        "check_in_time": rng.choice(["14:00", "15:00", "16:00"]),
+        "check_out_time": rng.choice(["10:00", "11:00", "12:00"]),
+    }
     if listing:
+        # Backfill rows created before these fields existed; values a host has saved are kept.
+        if listing.amenities is None:
+            listing.amenities = amenities
+        for field, value in times.items():
+            if getattr(listing, field) is None:
+                setattr(listing, field, value)
         return listing
     if host.role != Role.HOST.value:
         raise ValueError("Demo listings must belong to a host")
-    aliases = {"zip_code": "zipCode", "price_per_night_cents": "pricePerNightCents", "max_guests": "maxGuests", "photo_urls": "photoUrls"}
-    ListingInput(**{aliases.get(key, key): value for key, value in values.items() if key != "status"})
     original_photos = values["photo_urls"]
     rng = Random()
-    values = {**values, "photo_urls": [original_photos[0], *rng.sample([url for url in DEMO_PHOTOS if url != original_photos[0]], 2)]}
+    values = {**values, **times, "amenities": amenities, "photo_urls": [original_photos[0], *rng.sample([url for url in DEMO_PHOTOS if url != original_photos[0]], 2)]}
+    # Validate the complete record with the same rules as the listing API.
+    aliases = {
+        "zip_code": "zipCode", "price_per_night_cents": "pricePerNightCents", "max_guests": "maxGuests",
+        "photo_urls": "photoUrls", "check_in_time": "checkInTime", "check_out_time": "checkOutTime",
+    }
+    ListingInput(**{aliases.get(key, key): value for key, value in values.items() if key != "status"})
     listing = Listing(host_id=host.id, **values)
     db.add(listing)
     db.flush()

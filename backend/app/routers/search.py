@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, time
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, func, select
@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import Booking, BookingStatus, Listing, ListingStatus, Review
 from ..modules.common import distance_miles, nights
+from ..modules.listings import check_times
+from ..schemas import DEFAULT_CHECK_IN
 
 router = APIRouter(prefix="/search", tags=["search"])
 
@@ -40,6 +42,7 @@ def search_listings(
     zipCode: str | None = None,
     latitude: float | None = Query(default=None, ge=-90, le=90),
     longitude: float | None = Query(default=None, ge=-180, le=180),
+    arrivalTime: time | None = None,
     db: Session = Depends(get_db),
 ):
     nights(checkIn, checkOut)
@@ -59,6 +62,9 @@ def search_listings(
         )
         .exists(),
     ]
+    if arrivalTime is not None:
+        # Keep homes the guest can check in to by their arrival time.
+        filters.append(func.coalesce(Listing.check_in_time, DEFAULT_CHECK_IN) <= arrivalTime.strftime("%H:%M"))
     if city:
         city = city.strip()
         if not db.scalar(
@@ -116,6 +122,8 @@ def search_listings(
                 "photoUrls": listing.photo_urls or [],
                 "pricePerNightCents": listing.price_per_night_cents,
                 "maxGuests": listing.max_guests,
+                "amenities": listing.amenities or [],
+                **check_times(listing),
                 "averageRating": round(float(average or 0), 1),
                 "reviewCount": int(count or 0),
             }

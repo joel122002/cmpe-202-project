@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
@@ -52,9 +52,14 @@ WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", 
 Weekday = Literal["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
 
+CLOCK_TIME = r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+# Used for listings saved before check-in and checkout times existed.
+DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT = "15:00", "11:00"
+
+
 class ContactHours(RequestBody):
-    start: str = Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
-    end: str = Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
+    start: str = Field(pattern=CLOCK_TIME)
+    end: str = Field(pattern=CLOCK_TIME)
 
     @model_validator(mode="after")
     def ordered_hours(self):
@@ -95,6 +100,13 @@ class HostProfileInput(RequestBody):
         return value
 
 
+Amenity = Literal[
+    "Wi-Fi", "Kitchen", "Free parking", "Air conditioning", "Heating", "Washer", "Dryer", "TV",
+    "Dedicated workspace", "Pool", "Hot tub", "Pet friendly", "EV charger", "Self check-in",
+]
+AMENITIES = get_args(Amenity)
+
+
 class ListingInput(RequestBody):
     name: str = Field(min_length=1, max_length=160)
     description: str = Field(min_length=1)
@@ -107,6 +119,14 @@ class ListingInput(RequestBody):
     pricePerNightCents: int = Field(gt=0)
     maxGuests: int = Field(gt=0)
     photoUrls: list[str] = Field(default_factory=list)
+    amenities: list[Amenity] = Field(default_factory=list)
+    checkInTime: str = Field(default=DEFAULT_CHECK_IN, pattern=CLOCK_TIME)
+    checkOutTime: str = Field(default=DEFAULT_CHECK_OUT, pattern=CLOCK_TIME)
+
+    @field_validator("amenities")
+    @classmethod
+    def unique_amenities(cls, value):
+        return list(dict.fromkeys(value))
 
 
 class ListingOut(BaseModel):
@@ -123,6 +143,9 @@ class ListingOut(BaseModel):
     pricePerNightCents: int
     maxGuests: int
     photoUrls: list[str]
+    amenities: list[str]
+    checkInTime: str
+    checkOutTime: str
     status: ListingStatus
 
 
@@ -135,6 +158,9 @@ class SearchResult(BaseModel):
     photoUrls: list[str]
     pricePerNightCents: int
     maxGuests: int
+    amenities: list[str]
+    checkInTime: str
+    checkOutTime: str
     averageRating: float
     reviewCount: int
 

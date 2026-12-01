@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from .config import get_settings
-from .db import Base, SessionLocal, engine
+from .db import Base, SessionLocal, add_missing_columns, engine
 from .errors import APIError, error_response, validation_exception_handler
 from .routers import admin, analytics, auth, bookings, hosts, listings, photos, reviews, search
 from .seed import seed_demo_data
@@ -18,6 +18,7 @@ settings = get_settings()
 async def lifespan(_app: FastAPI):
     # shortcut: SQLAlchemy creates the prototype schema; use Alembic before production migrations.
     Base.metadata.create_all(bind=engine)
+    add_missing_columns()
     if settings.seed_demo_data:
         with SessionLocal() as db:
             seed_demo_data(db)

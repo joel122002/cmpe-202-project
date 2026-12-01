@@ -634,3 +634,75 @@ def test_analytics_uses_bounded_periods_and_excludes_cancelled_bookings():
                 "totalBookings": expected,
                 "bookingsByZipCode": [{"zipCode": "78704", "bookingCount": expected}],
             }
+
+
+def test_listing_amenities_are_validated_saved_and_shown_in_search():
+    with TestClient(app) as client:
+        host = authorization(client, "host.pending@example.com", "Host123!")
+        admin = authorization(client, "admin@example.com", "Admin123!")
+        payload = {
+            "name": "Amenity Test Rental", "description": "A test rental",
+            "address": "40 Test Street", "city": "Austin", "state": "TX", "zipCode": "78702",
+            "pricePerNightCents": 10000, "maxGuests": 2, "amenities": ["Wi-Fi", "Pool", "Wi-Fi"],
+        }
+        invalid = client.post("/api/v1/listings", headers=host, json={**payload, "amenities": ["Helipad"]})
+        assert invalid.status_code == 400
+        assert invalid.json()["error"]["code"] == "VALIDATION_ERROR"
+        created = client.post("/api/v1/listings", headers=host, json=payload)
+        assert created.status_code == 201
+        listing = created.json()["data"]
+        assert listing["amenities"] == ["Wi-Fi", "Pool"]
+        updated = client.patch(f"/api/v1/listings/{listing['id']}", headers=host, json={**payload, "amenities": ["Kitchen"]})
+        assert updated.json()["data"]["amenities"] == ["Kitchen"]
+        client.post(f"/api/v1/admin/listings/{listing['id']}/approve", headers=admin).raise_for_status()
+
+        check_in = date.today() + timedelta(days=200)
+        params = {"checkIn": check_in.isoformat(), "checkOut": (check_in + timedelta(days=2)).isoformat(), "guests": 1}
+        results = client.get("/api/v1/search/listings", params=params).json()["data"]
+        assert next(row for row in results if row["id"] == listing["id"])["amenities"] == ["Kitchen"]
+        assert "Wi-Fi" in next(row for row in results if row["name"] == "Sunny Austin Apartment")["amenities"]
+        assert client.get(f"/api/v1/listings/{listing['id']}").json()["data"]["amenities"] == ["Kitchen"]
+
+
+def test_listing_check_in_and_checkout_times_are_validated_shown_and_used_by_arrival_search():
+    with TestClient(app) as client:
+        host = authorization(client, "host.pending@example.com", "Host123!")
+        admin = authorization(client, "admin@example.com", "Admin123!")
+        payload = {
+            "name": "Check-in Time Rental", "description": "A test rental",
+            "address": "50 Test Street", "city": "Austin", "state": "TX", "zipCode": "78701",
+            "pricePerNightCents": 10000, "maxGuests": 2,
+        }
+        for times in ({"checkInTime": "9am"}, {"checkOutTime": "24:00"}):
+            invalid = client.post("/api/v1/listings", headers=host, json={**payload, **times})
+            assert invalid.status_code == 400, times
+        defaulted = client.post("/api/v1/listings", headers=host, json={**payload, "name": "Default Times Rental"}).json()["data"]
+        assert (defaulted["checkInTime"], defaulted["checkOutTime"]) == ("15:00", "11:00")
+        created = client.post("/api/v1/listings", headers=host, json={**payload, "checkInTime": "18:30", "checkOutTime": "10:00"}).json()["data"]
+        listing_id = created["id"]
+        client.post(f"/api/v1/admin/listings/{listing_id}/approve", headers=admin).raise_for_status()
+        details = client.get(f"/api/v1/listings/{listing_id}").json()["data"]
+        assert (details["checkInTime"], details["checkOutTime"]) == ("18:30", "10:00")
+
+        check_in = date.today() + timedelta(days=210)
+
+        def found(arrival=None):
+            params = {"checkIn": check_in.isoformat(), "checkOut": (check_in + timedelta(days=1)).isoformat(), "guests": 1}
+            if arrival:
+                params["arrivalTime"] = arrival
+            response = client.get("/api/v1/search/listings", params=params)
+            assert response.status_code == 200, response.text
+            return {row["id"]: row for row in response.json()["data"]}
+
+        assert found()[listing_id]["checkInTime"] == "18:30"
+        assert listing_id not in found("18:00")
+        assert listing_id in found("18:30") and listing_id in found("23:00")
+        assert all(row["checkInTime"] <= "16:00" for row in found("16:00").values())
+
+        updated = client.patch(f"/api/v1/listings/{listing_id}", headers=host, json={**payload, "checkInTime": "12:00"})
+        assert (updated.json()["data"]["checkInTime"], updated.json()["data"]["checkOutTime"]) == ("12:00", "11:00")
+
+        invalid = client.get("/api/v1/search/listings", params={
+            "checkIn": check_in.isoformat(), "checkOut": (check_in + timedelta(days=1)).isoformat(), "guests": 1, "arrivalTime": "25:00",
+        })
+        assert invalid.status_code == 400

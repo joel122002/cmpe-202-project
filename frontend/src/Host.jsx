@@ -4,6 +4,7 @@ import { api } from './api'
 import AddressAutocomplete from './AddressAutocomplete'
 import { listingAddressFields } from './address'
 import PhotoEditor from './PhotoEditor'
+import { AMENITIES, toggleAmenity } from './amenities'
 import { ConfirmDialog, Message, price, PhotoCarousel, Status } from './Ui'
 
 export function HostListings() {
@@ -51,6 +52,7 @@ export function HostListings() {
           <h2>{listing.name}</h2>
           <p>{listing.address}, {listing.city}, {listing.state} {listing.zipCode}</p>
           <p>{price(listing.pricePerNightCents)} / night · Up to {listing.maxGuests} guests</p>
+          {listing.amenities.length > 0 && <p className="muted">{listing.amenities.join(' · ')}</p>}
           {listing.status !== 'REMOVED' && <div className="row-actions">
             <Link className="button" to={`/host/listings/${listing.id}/edit`}>Edit listing</Link>
             <button className="danger-outline" disabled={busy} onClick={() => setRemoving(listing)}>Remove</button>
@@ -64,7 +66,7 @@ export function HostListings() {
   </>
 }
 
-const emptyForm = { name: '', description: '', address: '', city: '', state: '', zipCode: '', latitude: '', longitude: '', pricePerNightCents: 12500, maxGuests: 2, photoUrls: [] }
+const emptyForm = { name: '', description: '', address: '', city: '', state: '', zipCode: '', latitude: '', longitude: '', pricePerNightCents: 12500, maxGuests: 2, photoUrls: [], amenities: [], checkInTime: '15:00', checkOutTime: '11:00' }
 
 export function ListingForm() {
   const { id } = useParams()
@@ -130,6 +132,14 @@ export function ListingForm() {
           {field('latitude', 'Latitude (optional)', 'number', { required: false, step: 'any', min: -90, max: 90 })}
           {field('longitude', 'Longitude (optional)', 'number', { required: false, step: 'any', min: -180, max: 180 })}
         </div>
+        <div className="form-row">
+          {field('checkInTime', 'Check-in from', 'time')}
+          {field('checkOutTime', 'Checkout by', 'time')}
+        </div>
+        <fieldset className="amenity-picker">
+          <legend>Amenities</legend>
+          <div>{AMENITIES.map(amenity => <label key={amenity}><input type="checkbox" checked={form.amenities.includes(amenity)} onChange={() => setForm(current => ({ ...current, amenities: toggleAmenity(current.amenities, amenity) }))} />{amenity}</label>)}</div>
+        </fieldset>
         <PhotoEditor key={id || 'new'} photos={form.photoUrls} onChange={photoUrls => setForm(current => ({ ...current, photoUrls }))} disabled={busy} onBusyChange={setUploading} />
         <div className="row-actions"><button className="primary" disabled={busy || uploading}>{busy ? 'Saving…' : uploading ? 'Uploading photos…' : 'Save listing'}</button><Link className="button" to="/host/listings">Cancel</Link></div>
       </form>
