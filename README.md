@@ -19,9 +19,9 @@ CMPE 202, Fall 2026, Team Project.
 
 | Artifact | Link |
 | --- | --- |
-| Project Journal (weekly scrum reports, XP values) | _TODO: add link_ |
-| Product Backlog and Sprint Backlogs (Google Sheet / Project Board) | _TODO: add link_ |
-| Burndown chart | _TODO: add link_ |
+| Project Journal | [Weekly scrum report (Google Docs)](https://docs.google.com/document/d/1RgunXSmUsCQooSt-q_so_LeqHdj7RdlKeLq5cMydBm4/edit?usp=sharing), [XP core values (Google Docs)](https://docs.google.com/document/d/1xkwuU1qjlUemumdapt4sdq_W--5eCSWREpoNeGdh2kk/edit?usp=sharing) |
+| Sprint backlog | [Sprint Kanban board](https://kanbans.free/boards/k4sEbZeTnJN99CKJXjt9ecpb) |
+| Burndown chart | [Sprint burndown charts (Google Sheets)](https://docs.google.com/spreadsheets/d/1w1bn2JpvVbXw8JWc1yjBUBTM15W35JSb/edit?usp=sharing&ouid=102315381844511515893&rtpof=true&sd=true) |
 | UML diagrams | [`docs/architecture/diagrams`](docs/architecture/diagrams) |
 | UI wireframes | [`docs/wireframes`](docs/wireframes) |
 
