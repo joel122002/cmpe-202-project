@@ -28,6 +28,7 @@ rectangle "VACATION RENTAL / Customer view" as CustomerView #F5F9FF {
   usecase "Log in" as CLogin #EAF3FC
   usecase "Search available rentals\nDates / guests / location" as Search #EAF3FC
   usecase "View listing details\nPhotos / price / reviews" as Details #EAF3FC
+  usecase "Search by address\nGoogle Maps" as AddressSearch #EAF3FC
   usecase "View location on map" as Map #EAF3FC
   usecase "Book a stay\n1 to 14 nights" as Book #EAF3FC
   usecase "View my bookings" as MyBookings #EAF3FC
@@ -50,6 +51,7 @@ rectangle "VACATION RENTAL / Admin view" as AdminView #FFFBF2 {
   usecase "View pending listings" as Pending #FFF4D9
   usecase "Approve a listing" as Approve #FFF4D9
   usecase "Reject a listing" as Reject #FFF4D9
+  usecase "Remove an incomplete or\ninaccurate listing" as AdminRemove #FFF4D9
   usecase "View system-wide analytics\nZIP codes / 30, 60 or 90 days" as AdminAnalytics #FFF4D9
 }
 
@@ -57,12 +59,14 @@ Customer -[norank]- CRegister
 Customer -[norank]- CLogin
 Customer -[norank]- Search
 Customer -[norank]- Details
+Customer -[norank]- AddressSearch
 Customer -right- Map
 Customer -[norank]- Book
 Customer -[norank]- MyBookings
 Customer -[norank]- Cancel
 Customer -[norank]- Review
 Map -right- Maps
+AddressSearch -right- Maps
 
 Host -[norank]- HRegister
 Host -[norank]- HLogin
@@ -76,6 +80,7 @@ Admin -[norank]- ALogin
 Admin -[norank]- Pending
 Admin -right- Approve
 Admin -[norank]- Reject
+Admin -[norank]- AdminRemove
 Admin -[norank]- AdminAnalytics
 
 CRegister -[hidden]right- HRegister
@@ -83,7 +88,8 @@ HRegister -[hidden]right- ALogin
 CRegister -[hidden]down- CLogin
 CLogin -[hidden]down- Search
 Search -[hidden]down- Details
-Details -[hidden]down- Map
+Details -[hidden]down- AddressSearch
+AddressSearch -[hidden]down- Map
 Map -[hidden]down- Book
 Book -[hidden]down- MyBookings
 MyBookings -[hidden]down- Cancel
@@ -97,7 +103,8 @@ Remove -[hidden]down- HostAnalytics
 ALogin -[hidden]down- Pending
 Pending -[hidden]down- Approve
 Approve -[hidden]down- Reject
-Reject -[hidden]down- AdminAnalytics
+Reject -[hidden]down- AdminRemove
+AdminRemove -[hidden]down- AdminAnalytics
 
 legend bottom left
   <b>THREE VIEWS OF THE SAME APPLICATION</b>

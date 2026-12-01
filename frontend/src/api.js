@@ -22,11 +22,13 @@ export function photoUrl(src) {
 }
 
 export function saveSession(auth) {
+  saveSearchPreferences({ ...readSearchPreferences(), checkIn: '', checkOut: '' })
   localStorage.setItem('token', auth.token)
   localStorage.setItem('user', JSON.stringify(auth.user))
 }
 
 export function clearSession() {
+  saveSearchPreferences({ ...readSearchPreferences(), checkIn: '', checkOut: '' })
   localStorage.removeItem('token')
   localStorage.removeItem('user')
 }

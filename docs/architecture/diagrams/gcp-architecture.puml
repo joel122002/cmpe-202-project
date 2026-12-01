@@ -1,0 +1,88 @@
+@startuml
+!pragma layout smetana
+left to right direction
+title <size:26><color:#142D4E>Vacation Rental / Google Cloud</color></size>\n<size:16><color:#64748B>03 / Cloud deployment architecture</color></size>
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam ArrowColor #64748B
+skinparam ArrowThickness 1.3
+skinparam nodesep 85
+skinparam ranksep 110
+skinparam packageStyle rectangle
+skinparam packageBorderColor #CBD5E1
+skinparam packageFontColor #142D4E
+skinparam nodeBorderColor #52769E
+skinparam nodeBackgroundColor #F0F6FD
+skinparam nodeFontColor #142D4E
+skinparam artifactBorderColor #94A3B8
+skinparam artifactBackgroundColor #FFFFFF
+skinparam artifactFontColor #142D4E
+skinparam footerFontColor #64748B
+
+node "User device" as Device <<device>> #EAF3FC {
+  artifact "Browser / React UI\nCustomer / Host / Admin" as Browser
+}
+node "Google Maps" as Maps <<external service>> #F5F3FF {
+  artifact "Location display\nAddress search" as MapsAPI
+}
+
+package "GOOGLE CLOUD PROJECT / region us-west1" #FAFCFF {
+  node "Global external Application Load Balancer" as LB <<Cloud Load Balancing>> #FFF0D9 {
+    artifact "Static global IP / HTTP :80\nOptional HTTPS :443 + Google-managed certificate\nURL map: /api/* -> API backend service :8000\nall other paths -> frontend backend service :5173" as UrlMap
+  }
+
+  package "VPC vacation-rental-vpc / subnet 10.10.0.0/24" #FFFFFF {
+    frame "REGIONAL MANAGED INSTANCE GROUP / zones us-west1-a, b, c" as MIG #F0FDF9 {
+      node "Compute Engine VM\ne2-medium / Debian 12" as VMA <<VM instance>> #E7F5EF {
+        artifact "Docker: frontend container :5173\nReact UI (Vite)" as FrontA
+        artifact "Docker: backend container :8000\nFastAPI + Uvicorn\nAuth / Listings / Search / Bookings\nReviews / Analytics / Admin" as ApiA
+      }
+      node "Compute Engine VM\nsame instance template" as VMB <<VM instance>> #E7F5EF {
+        artifact "Docker: frontend container :5173" as FrontB
+        artifact "Docker: backend container :8000\nShared database + JWT secret" as ApiB
+      }
+    }
+
+    node "Firewall rule" as FW <<VPC firewall>> #FDF2F2 {
+      artifact "Ingress TCP 5173, 8000\nfrom load balancer and\nhealth-check ranges only" as FWRule
+    }
+  }
+
+  node "Regional autoscaler" as Scaler <<autoscaler>> #F5F3FF {
+    artifact "Target CPU utilization 60%\n1 to 2 instances / 180 s cooldown" as Policy
+  }
+
+  node "Health checks" as Health <<health check>> #F5F3FF {
+    artifact "API: GET /health :8000\nUI: GET / :5173\nAuto-healing replaces unhealthy VMs" as Checks
+  }
+
+  frame "PRIVATE SERVICE ACCESS / VPC peering" #FFFCF3 {
+    node "Cloud SQL for PostgreSQL 15" as SQL <<managed database>> #FFF4D9 {
+      artifact "Private IP only / db-f1-micro\nDatabase vacation_rental\nUsers / Listings / Bookings / Reviews\nSeeded mock rental listings" as DB
+    }
+  }
+}
+
+Device -- LB : HTTP(S)\nUI + /api/v1 REST / JSON\nbearer token
+Device -- Maps : HTTPS\nmap + address search
+LB -- VMA : HTTP :5173 / :8000
+LB -- VMB : HTTP :5173 / :8000
+FW .. MIG : admits LB traffic
+ApiA -- SQL : PostgreSQL :5432\nprivate IP
+ApiB -- SQL : PostgreSQL :5432\nprivate IP
+Health ..> MIG : probes
+Scaler ..> MIG : resizes
+
+legend bottom left
+  <b>DEPLOYED WITH TERRAFORM / infra/gcp</b>
+  The load balancer routes /api/* to the backend containers and all other paths to the frontend containers.
+  Every VM is created from one instance template and runs both containers.
+  The autoscaler adds and removes VMs based on CPU utilization.
+  Cloud SQL has no public IP; VMs reach it over private service access.
+  Solid lines = communication paths. Dashed arrows = health checking / scaling control.
+endlegend
+footer CLOUD ARCHITECTURE  |  Load balancer + autoscaled Compute Engine cluster + Cloud SQL
+@enduml

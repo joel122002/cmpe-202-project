@@ -9,6 +9,7 @@ import {
   Route,
   Routes,
   useNavigate,
+  useLocation,
   useParams,
 } from 'react-router-dom'
 import { AdminListings } from './Admin'
@@ -20,6 +21,7 @@ import { Message } from './Ui'
 import { api, clearSession, readSession, saveSession } from './api'
 
 function Layout({ user, onLogout }) {
+  const location = useLocation()
   return (
     <>
       <header className="topbar">
@@ -29,7 +31,7 @@ function Layout({ user, onLogout }) {
           {user?.role === 'CUSTOMER' && <NavLink to="/bookings">My bookings</NavLink>}
           {user?.role === 'HOST' && <><NavLink to="/host/listings">My listings</NavLink><NavLink to="/host/bookings">Bookings</NavLink><NavLink to="/host/profile">Contact & hours</NavLink><NavLink to="/host/analytics">Analytics</NavLink></>}
           {user?.role === 'ADMIN' && <><NavLink to="/admin/listings">Moderation</NavLink><NavLink to="/admin/analytics">Analytics</NavLink></>}
-          {user ? <button className="link-button" onClick={onLogout}>Log out</button> : <Link to="/login">Log in</Link>}
+          {user ? <button className="link-button" onClick={onLogout}>Log out</button> : <Link to="/login" state={{ from: ['/login', '/register'].includes(location.pathname) ? '/search' : location.pathname + location.search + location.hash }}>Log in</Link>}
         </nav>
       </header>
       <main className="container"><Outlet /></main>
@@ -38,7 +40,8 @@ function Layout({ user, onLogout }) {
 }
 
 function Protected({ user, roles, children }) {
-  if (!user) return <Navigate to="/login" replace />
+  const location = useLocation()
+  if (!user) return <Navigate to="/login" state={{ from: location.pathname + location.search + location.hash }} replace />
   if (roles && !roles.includes(user.role)) return <Navigate to="/search" replace />
   return children
 }
@@ -55,6 +58,7 @@ function AuthLayout({ titleId, children }) {
 
 function Login({ onLogin }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -66,7 +70,7 @@ function Login({ onLogin }) {
       const auth = await api('/auth/login', { method: 'POST', body: JSON.stringify(form) })
       saveSession(auth)
       onLogin(auth.user)
-      navigate('/search')
+      navigate(location.state?.from || '/search', { replace: true })
     } catch (err) { setError(err.message) }
     finally { setBusy(false) }
   }
@@ -79,12 +83,13 @@ function Login({ onLogin }) {
         <label htmlFor="login-password">Password<input id="login-password" type="password" name="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required /></label>
         <Message error={error} /><button className="primary login-submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'} <span aria-hidden="true">↗</span></button>
       </form>
-      <p className="login-register">New to Stay Simple? <Link to="/register">Create an account ↗</Link></p>
+      <p className="login-register">New to Stay Simple? <Link to="/register" state={location.state}>Create an account ↗</Link></p>
   </AuthLayout>
 }
 
 function Register({ onLogin }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'CUSTOMER' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -95,7 +100,7 @@ function Register({ onLogin }) {
     try {
       await api('/auth/register', { method: 'POST', body: JSON.stringify(form) })
       const auth = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: form.email, password: form.password }) })
-      saveSession(auth); onLogin(auth.user); navigate('/search')
+      saveSession(auth); onLogin(auth.user); navigate(location.state?.from || '/search', { replace: true })
     } catch (err) { setError(err.message) }
     finally { setBusy(false) }
   }
@@ -110,7 +115,7 @@ function Register({ onLogin }) {
       <label htmlFor="register-role">I’m here to<select id="register-role" name="role" value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}><option value="CUSTOMER">Find and book stays</option><option value="HOST">Host a property</option></select></label>
       <Message error={error} /><button className="primary login-submit" disabled={busy}>{busy ? 'Creating your account…' : 'Create account'} <span aria-hidden="true">↗</span></button>
     </form>
-    <p className="login-register">Already have an account? <Link to="/login">Log in ↗</Link></p>
+    <p className="login-register">Already have an account? <Link to="/login" state={location.state}>Log in ↗</Link></p>
   </AuthLayout>
 }
 
@@ -119,7 +124,7 @@ function ReviewPage() { const { id } = useParams(); const navigate = useNavigate
 export default function App() {
   const [user, setUser] = useState(readSession)
   function logout() { clearSession(); setUser(null) }
-  return <Routes>
+  return <Routes key={user?.id || 'guest'}>
     <Route element={<Layout user={user} onLogout={logout} />}>
       <Route path="/login" element={<Login onLogin={setUser} />} /><Route path="/register" element={<Register onLogin={setUser} />} />
       <Route path="/search" element={<SearchPage />} /><Route path="/listings/:id" element={<ListingPage user={user} />} />

@@ -23,7 +23,7 @@ skinparam noteFontColor #66542B
 skinparam footerFontColor #64748B
 
 component "Web application\n<b>React + React Router</b>\nCustomer / Host / Admin screens\nAPI client: src/api.js" as UI #EAF3FC
-component "Google Maps\nEmbedded listing map" as Maps <<external>> #F5F3FF
+component "Google Maps\nListing map / address search" as Maps <<external>> #F5F3FF
 interface "REST / JSON\n/api/v1" as REST
 
 package "FASTAPI BACKEND  /  single deployable" #FAFCFF {
@@ -32,16 +32,16 @@ package "FASTAPI BACKEND  /  single deployable" #FAFCFF {
 
   package "Business logic  /  logical groupings of existing modules" #FFFFFF {
     component "Accounts\nRegistration / password hashing\nmodules/auth.py" as Accounts
-    component "Rental operations\nListing management / moderation\nBooking rules / cancellation\nReview eligibility\nmodules/listings.py, bookings.py, reviews.py" as Rental
+    component "Rental operations\nListing management / search\nModeration / approval / removal\nBooking rules / cancellation\nReview eligibility\nmodules/listings.py, bookings.py, reviews.py" as Rental
     component "Reporting\nHost and system summaries\nmodules/analytics.py" as Reporting
   }
   component "Persistence\n<b>SQLAlchemy ORM + sessions</b>\nUser / Listing / Booking / Review\napp/db.py + app/models.py" as ORM #F0FDF9
 }
-database "SQLite\nCurrent local datastore" as DB #FFF8E8
+database "PostgreSQL (Cloud SQL)\nSQLite for local development" as DB #FFF8E8
 
 UI ..> REST : uses
 REST -down- Routes
-UI .right.> Maps : HTTPS iframe
+UI .right.> Maps : HTTPS
 Routes .right.> Guard : uses
 Routes ..> Accounts
 Routes ..> Rental
@@ -50,7 +50,7 @@ Accounts ..> ORM
 Rental ..> ORM
 Reporting ..> ORM
 Routes ..> ORM : direct route queries\n(including search)
-ORM ..> DB : SQL / local file access
+ORM ..> DB : SQL
 
 legend bottom left
   <b>READING THE DIAGRAM</b>

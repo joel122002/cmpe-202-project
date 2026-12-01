@@ -27,6 +27,13 @@ variable "domain_name" {
   default     = ""
 }
 
+variable "google_maps_api_key" {
+  description = "Browser-restricted Google Maps API key used by address autocomplete."
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
 variable "min_replicas" {
   type    = number
   default = 1

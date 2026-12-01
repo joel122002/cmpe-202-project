@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { bookingCategory, filterBookings } from './bookings'
 import { api, readSearchPreferences, saveSearchPreferences } from './api'
 import { HostContact } from './HostProfile'
 import { ConfirmDialog, displayDate, Message, price, PhotoCarousel, PropertyPhoto, Status } from './Ui'
 
 export function ListingPage({ user }) {
+  const location = useLocation()
   const { id } = useParams()
   const navigate = useNavigate()
   const [details, setDetails] = useState(null)
@@ -117,7 +118,7 @@ export function ListingPage({ user }) {
           {validStay ? <div className="property-cost"><div><span>{price(listing.pricePerNightCents)} × {nights} {nights === 1 ? 'night' : 'nights'}</span><span>{price(nights * listing.pricePerNightCents)}</span></div><div className="property-cost-total"><strong>Total for your stay</strong><strong>{price(nights * listing.pricePerNightCents)} total</strong></div></div> : <p className="property-date-hint">Select a stay of 1–14 nights to see your total.</p>}
           {form.checkIn && form.checkOut && !validStay && <p className="error" role="alert">Check-out must be after check-in, with a maximum stay of 14 nights.</p>}
           <Message error={error} /><button className="primary property-book-button" disabled={busy || !validStay}>{busy ? 'Booking your stay…' : 'Book stay'} <span aria-hidden="true">↗</span></button>
-        </form> : <>{!user ? <Link className="button primary property-book-button" to="/login">Log in to book <span aria-hidden="true">↗</span></Link> : <p className="notice">Bookings are available to customer accounts.</p>}</>}
+        </form> : <>{!user ? <Link className="button primary property-book-button" to="/login" state={{ from: location.pathname + location.search + location.hash }}>Log in to book <span aria-hidden="true">↗</span></Link> : <p className="notice">Bookings are available to customer accounts.</p>}</>}
         <div className="property-booking-note"><span aria-hidden="true">⌂</span><p>Up to {listing.maxGuests} guests <span>·</span> Maximum 14 nights</p></div>
       </aside>
     </div>

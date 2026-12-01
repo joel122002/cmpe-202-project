@@ -21,6 +21,7 @@ docker run -d --restart unless-stopped \
   -e AUTH_SECRET="demo-secret-change-me" \
   -e FRONTEND_ORIGIN="${frontend_origin}" \
   -e SEED_DEMO_DATA="true" \
+  -e PHOTO_BUCKET="${photo_bucket}" \
   vacation-rental-backend
 
 docker run -d --restart unless-stopped \
@@ -28,5 +29,6 @@ docker run -d --restart unless-stopped \
   -p 5173:5173 \
   -e __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS="${frontend_domain}" \
   -e VITE_API_URL="/api/v1" \
+  -e VITE_GOOGLE_MAPS_API_KEY="${google_maps_api_key}" \
   vacation-rental-frontend
 

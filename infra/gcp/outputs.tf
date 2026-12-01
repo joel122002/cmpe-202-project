@@ -2,6 +2,10 @@ output "load_balancer_ip" {
   value = google_compute_global_address.lb.address
 }
 
+output "photo_bucket" {
+  value = google_storage_bucket.photos.name
+}
+
 output "http_url" {
   value = "http://${google_compute_global_address.lb.address}"
 }

@@ -1,5 +1,5 @@
 @startuml
-title <size:26><color:#142D4E>Vacation Rental</color></size>\n<size:16><color:#64748B>02 / UML deployment architecture</color></size>
+title <size:26><color:#142D4E>Vacation Rental</color></size>\n<size:16><color:#64748B>02 / UML deployment diagram / Google Cloud</color></size>
 skinparam backgroundColor #FFFFFF
 skinparam defaultFontName SansSerif
 skinparam defaultFontSize 13
@@ -7,49 +7,64 @@ skinparam shadowing false
 skinparam roundCorner 10
 skinparam ArrowColor #64748B
 skinparam ArrowThickness 1.3
-skinparam nodesep 110
-skinparam ranksep 110
+skinparam nodesep 90
+skinparam ranksep 100
 skinparam nodeBorderColor #52769E
 skinparam nodeBackgroundColor #F0F6FD
 skinparam nodeFontColor #142D4E
 skinparam artifactBorderColor #94A3B8
 skinparam artifactBackgroundColor #FFFFFF
 skinparam artifactFontColor #142D4E
+skinparam databaseBorderColor #B7903A
+skinparam databaseBackgroundColor #FFF8E8
+skinparam databaseFontColor #142D4E
 skinparam noteBackgroundColor #FFFBEB
 skinparam noteBorderColor #D8B56C
 skinparam noteFontColor #66542B
 skinparam footerFontColor #64748B
 
-node "Development workstation" as Workstation <<device>> #FAFCFF {
+node "User device" as Device <<device>> #FAFCFF {
   node "Web browser" as Browser <<executionEnvironment>> #EAF3FC {
-    artifact "React application\nRuns in the browser\nAPI requests via fetch()" as Client
+    artifact "React application\nCustomer / Host / Admin screens\nAPI requests via fetch() to /api/v1" as Client
   }
-  node "Docker Engine / Compose" as Docker <<executionEnvironment>> #F8FAFC {
-    node "frontend container" as Frontend <<executionEnvironment>> #EAF3FC {
-      artifact "Vite development server\nNode.js 22 Alpine\nServes HTML / JS / CSS\nContainer port 5173" as Vite
-    }
-    node "backend container" as Backend <<executionEnvironment>> #F0FDF9 {
-      artifact "Vacation Rental API\nPython 3.12 / Uvicorn / FastAPI\nSQLAlchemy + embedded SQLite\nContainer port 8000" as API
-    }
-    node "backend-data" as Volume <<Docker volume>> #FFF8E8 {
-      artifact "vacation_rental.db\nMounted at /app/data" as File
+}
+
+node "Google Maps" as Maps <<external service>> #F5F3FF
+
+node "Global external Application Load Balancer" as LB <<device>> #FFF0D9 {
+  artifact "URL map\n/api/* -> backend :8000\n/* -> frontend :5173" as UrlMap
+}
+
+node "Regional managed instance group\nus-west1-a / b / c, autoscaled 1..2" as MIG <<device>> #F8FAFC {
+  node "Compute Engine VM (e2-medium)\nDebian 12" as VM <<device>> #FAFCFF {
+    node "Docker Engine" as Docker <<executionEnvironment>> #F8FAFC {
+      node "frontend container" as Frontend <<executionEnvironment>> #EAF3FC {
+        artifact "Vite server\nNode.js 22 Alpine\nServes HTML / JS / CSS\nPort 5173" as Vite
+      }
+      node "backend container" as Backend <<executionEnvironment>> #F0FDF9 {
+        artifact "Vacation Rental API\nPython 3.12 / Uvicorn / FastAPI\nSQLAlchemy + psycopg\nPort 8000" as API
+      }
     }
   }
 }
-node "Google Maps" as Maps <<external service>> #F5F3FF
 
-Browser -- Frontend : HTTP / localhost:5173\nHTML + application assets
-Browser -- Backend : HTTP / localhost:8000/api/v1\nREST / JSON + bearer token when signed in
-Browser -- Maps : HTTPS\nEmbedded map
-Backend -- Volume : local filesystem I/O\n/app/data/vacation_rental.db
-Frontend -[hidden]right- Backend
+node "Cloud SQL instance\nprivate IP" as CloudSQL <<device>> #FFFCF3 {
+  database "PostgreSQL 15\nvacation_rental" as DB
+}
+
+Browser -- LB : HTTP(S)\nHTML + assets, REST / JSON\nbearer token when signed in
+Browser -- Maps : HTTPS\nembedded map + address search
+LB -- Vite : HTTP :5173
+LB -- API : HTTP :8000
+API -- DB : PostgreSQL :5432
+Vite -[hidden]right- API
 
 legend bottom left
   <b>DEPLOYMENT SCOPE</b>
-  Current local setup: docker-compose.yml + both Dockerfiles.
-  Browser calls the API directly; frontend container serves the UI assets.
-  backend-data persists the database independently of container replacement.
-  Planned load balancing and PostgreSQL are not deployed by this Compose file.
+  Provisioned by Terraform in infra/gcp; each VM is created from one instance template.
+  On boot, each VM builds and runs the frontend and backend Docker images.
+  All backend containers share the Cloud SQL database and the JWT signing secret.
+  Local development runs the same two containers with Docker Compose and SQLite.
 endlegend
-footer IMPLEMENTED DEPLOYMENT  |  Published ports: 5173:5173 and 8000:8000
+footer DEPLOYED ARCHITECTURE  |  Load balancer + autoscaled Compute Engine VMs + Cloud SQL
 @enduml

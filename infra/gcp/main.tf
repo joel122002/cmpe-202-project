@@ -133,7 +133,16 @@ resource "google_compute_instance_template" "app" {
     database_password = random_password.database.result
     frontend_origin = local.frontend_origin
     frontend_domain = var.domain_name
+    google_maps_api_key = var.google_maps_api_key
+    photo_bucket = google_storage_bucket.photos.name
   })
+
+  service_account {
+    email  = google_service_account.app.email
+    scopes = ["cloud-platform"]
+  }
+
+  depends_on = [google_storage_bucket_iam_member.app_photos]
 
   lifecycle {
     create_before_destroy = true
@@ -227,6 +236,7 @@ resource "google_compute_backend_service" "frontend" {
   name                  = "${local.name}-frontend-backend"
   protocol              = "HTTP"
   port_name             = "frontend"
+  timeout_sec            = 3600
   load_balancing_scheme = "EXTERNAL_MANAGED"
   health_checks         = [google_compute_health_check.frontend.id]
 
