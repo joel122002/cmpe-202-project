@@ -55,11 +55,15 @@ def get_or_create_listing(db: Session, host: User, values: dict) -> Listing:
         return listing
     if host.role != Role.HOST.value:
         raise ValueError("Demo listings must belong to a host")
-    aliases = {"zip_code": "zipCode", "price_per_night_cents": "pricePerNightCents", "max_guests": "maxGuests", "photo_urls": "photoUrls"}
-    ListingInput(**{aliases.get(key, key): value for key, value in values.items() if key != "status"})
     original_photos = values["photo_urls"]
     rng = Random()
     values = {**values, **times, "amenities": amenities, "photo_urls": [original_photos[0], *rng.sample([url for url in DEMO_PHOTOS if url != original_photos[0]], 2)]}
+    # Validate the complete record with the same rules as the listing API.
+    aliases = {
+        "zip_code": "zipCode", "price_per_night_cents": "pricePerNightCents", "max_guests": "maxGuests",
+        "photo_urls": "photoUrls", "check_in_time": "checkInTime", "check_out_time": "checkOutTime",
+    }
+    ListingInput(**{aliases.get(key, key): value for key, value in values.items() if key != "status"})
     listing = Listing(host_id=host.id, **values)
     db.add(listing)
     db.flush()
