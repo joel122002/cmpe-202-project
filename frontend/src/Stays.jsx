@@ -67,6 +67,7 @@ export function ListingPage({ user }) {
             </div>
             <p className="property-description">{listing.description}</p>
           </div>
+          {listing.amenities.length > 0 && <div className="property-amenities"><h3>What this place offers</h3><ul className="amenity-chips">{listing.amenities.map(amenity => <li key={amenity}>{amenity}</li>)}</ul></div>}
           <dl className="property-facts">
             <div><dt><span className="property-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><circle cx="9" cy="7" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 5v2" /></svg></span>Group size</dt><dd>{listing.maxGuests} {listing.maxGuests === 1 ? 'guest' : 'guests'}<small>Maximum occupancy</small></dd></div>
             <div><dt><span className="property-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 11h18m-13 5h3m3 0h2" /></svg></span>Stay length</dt><dd>1–14 nights<small>A short stay, your way</small></dd></div>

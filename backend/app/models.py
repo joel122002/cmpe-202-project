@@ -73,6 +73,7 @@ class Listing(Base):
     price_per_night_cents: Mapped[int] = mapped_column(Integer)
     max_guests: Mapped[int] = mapped_column(Integer)
     photo_urls: Mapped[list[str]] = mapped_column(JSON, default=list)
+    amenities: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True, default=list)
     status: Mapped[ListingStatus] = mapped_column(String(30), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)

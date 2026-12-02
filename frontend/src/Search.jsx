@@ -4,11 +4,12 @@ import Select from 'react-select'
 import AddressAutocomplete from './AddressAutocomplete'
 import { searchAddressFields, searchZipFields } from './address'
 import StayScene from './StayScene'
+import { amenityPreview } from './amenities'
 import { api, readSearchPreferences, saveSearchPreferences } from './api'
 import { Message, price, PhotoCarousel } from './Ui'
 
 export default function SearchPage() {
-  const [form, setForm] = useState(() => ({ ...readSearchPreferences(), address: null, city: null, state: null, zipCode: null }))
+  const [form, setForm] = useState(() => ({ ...readSearchPreferences(), address: null, city: null, state: null, zipCode: null, checkInTime: '' }))
   const [locations, setLocations] = useState([])
   const [results, setResults] = useState([])
   const [searched, setSearched] = useState(false)
@@ -51,6 +52,7 @@ export default function SearchPage() {
     setError('')
     try {
       const params = new URLSearchParams({ checkIn: form.checkIn, checkOut: form.checkOut, guests: form.guests })
+      if (form.checkInTime) params.set('checkInTime', form.checkInTime)
       const address = form.address
       if (address?.stateCode && !address.cityName) {
         const stateName = address.stateName?.toLowerCase()
@@ -87,6 +89,7 @@ export default function SearchPage() {
         <div className="search-location"><label htmlFor="search-zip">ZIP code</label><Select {...selectMenuProps} inputId="search-zip" className="location-select" classNamePrefix="location" options={zipOptions} value={form.zipCode} onChange={zipCode => setForm(current => ({ ...current, ...searchZipFields(zipCode, locations) }))} isClearable isSearchable placeholder="Any ZIP" /></div>
         <label className="search-date" htmlFor="check-in">Check-in<input id="check-in" type="date" value={form.checkIn} onChange={e => setForm({ ...form, checkIn: e.target.value })} required /></label>
         <label className="search-date" htmlFor="check-out">Check-out<input id="check-out" type="date" min={form.checkIn || undefined} value={form.checkOut} onChange={e => setForm({ ...form, checkOut: e.target.value })} required /></label>
+        <label className="search-time" htmlFor="search-time">Arrival time<input id="search-time" type="time" value={form.checkInTime} onChange={e => setForm({ ...form, checkInTime: e.target.value })} title="Optional. Shows homes whose host is available to check you in at this time." /></label>
         <label className="search-guests" htmlFor="search-guests">Your group<input id="search-guests" type="number" size="2" min="1" value={form.guests} onChange={e => setForm({ ...form, guests: e.target.value })} required /></label>
         <button className="primary search-submit" disabled={busy}><span className="search-submit-label">{busy ? 'Finding your stay…' : 'Explore stays'}</span><span aria-hidden="true">↗</span></button>
       </form>
@@ -106,7 +109,7 @@ export default function SearchPage() {
       {results.length > 0 ? <div className="grid landing-listings">
         {results.map((listing, index) => <article className="listing-card" style={{ '--card-order': Math.min(index, 5) }} key={listing.id}>
           <div className="stay-card-media"><PhotoCarousel photos={listing.photoUrls} name={listing.name} href={`/listings/${listing.id}`} /><span className="stay-card-rating">{listing.reviewCount ? `★ ${listing.averageRating.toFixed(1)} · ${listing.reviewCount}` : 'No reviews yet'}</span></div>
-          <Link className="listing-card-content" to={`/listings/${listing.id}`}><p className="stay-card-location">{listing.city}, {listing.state}</p><h3>{listing.name}</h3><div className="stay-card-footer"><span><strong>{price(listing.pricePerNightCents)}</strong> / night</span><span>{listing.maxGuests} guests</span></div></Link>
+          <Link className="listing-card-content" to={`/listings/${listing.id}`}><p className="stay-card-location">{listing.city}, {listing.state}</p><h3>{listing.name}</h3>{listing.amenities.length > 0 && (({ shown, hidden }) => <ul className="amenity-chips" aria-label="Amenities">{shown.map(amenity => <li key={amenity}>{amenity}</li>)}{hidden > 0 && <li>+{hidden} more</li>}</ul>)(amenityPreview(listing.amenities))}<div className="stay-card-footer"><span><strong>{price(listing.pricePerNightCents)}</strong> / night</span><span>{listing.maxGuests} guests</span></div></Link>
         </article>)}
       </div> : <div className="discovery-empty">
         <div className="discovery-mark" aria-hidden="true">⌕</div>

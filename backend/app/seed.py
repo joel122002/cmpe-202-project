@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .models import Booking, BookingStatus, HostProfile, Listing, ListingStatus, Review, Role, User
-from .schemas import BookingInput, ListingInput, RegisterRequest, ReviewInput, WEEKDAYS
+from .schemas import AMENITIES, BookingInput, ListingInput, RegisterRequest, ReviewInput, WEEKDAYS
 from .security import hash_password
 from .modules.common import nights
 
@@ -38,7 +38,12 @@ def get_or_create_user(db: Session, name: str, email: str, password: str, role: 
 
 def get_or_create_listing(db: Session, host: User, values: dict) -> Listing:
     listing = db.scalar(select(Listing).where(Listing.name == values["name"]))
+    # Seeded by name, so each demo home keeps the same amenities in every database.
+    amenities = ["Wi-Fi", *Random(values["name"]).sample([item for item in AMENITIES if item != "Wi-Fi"], 5)]
     if listing:
+        if listing.amenities is None:
+            # Backfill rows created before amenities existed; host edits (including an empty list) are kept.
+            listing.amenities = amenities
         return listing
     if host.role != Role.HOST.value:
         raise ValueError("Demo listings must belong to a host")
@@ -46,7 +51,7 @@ def get_or_create_listing(db: Session, host: User, values: dict) -> Listing:
     ListingInput(**{aliases.get(key, key): value for key, value in values.items() if key != "status"})
     original_photos = values["photo_urls"]
     rng = Random()
-    values = {**values, "photo_urls": [original_photos[0], *rng.sample([url for url in DEMO_PHOTOS if url != original_photos[0]], 2)]}
+    values = {**values, "amenities": amenities, "photo_urls": [original_photos[0], *rng.sample([url for url in DEMO_PHOTOS if url != original_photos[0]], 2)]}
     listing = Listing(host_id=host.id, **values)
     db.add(listing)
     db.flush()

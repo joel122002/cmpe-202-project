@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
@@ -95,6 +95,13 @@ class HostProfileInput(RequestBody):
         return value
 
 
+Amenity = Literal[
+    "Wi-Fi", "Kitchen", "Free parking", "Air conditioning", "Heating", "Washer", "Dryer", "TV",
+    "Dedicated workspace", "Pool", "Hot tub", "Pet friendly", "EV charger", "Self check-in",
+]
+AMENITIES = get_args(Amenity)
+
+
 class ListingInput(RequestBody):
     name: str = Field(min_length=1, max_length=160)
     description: str = Field(min_length=1)
@@ -107,6 +114,12 @@ class ListingInput(RequestBody):
     pricePerNightCents: int = Field(gt=0)
     maxGuests: int = Field(gt=0)
     photoUrls: list[str] = Field(default_factory=list)
+    amenities: list[Amenity] = Field(default_factory=list)
+
+    @field_validator("amenities")
+    @classmethod
+    def unique_amenities(cls, value):
+        return list(dict.fromkeys(value))
 
 
 class ListingOut(BaseModel):
@@ -123,6 +136,7 @@ class ListingOut(BaseModel):
     pricePerNightCents: int
     maxGuests: int
     photoUrls: list[str]
+    amenities: list[str]
     status: ListingStatus
 
 
@@ -135,6 +149,7 @@ class SearchResult(BaseModel):
     photoUrls: list[str]
     pricePerNightCents: int
     maxGuests: int
+    amenities: list[str]
     averageRating: float
     reviewCount: int
 

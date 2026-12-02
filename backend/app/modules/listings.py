@@ -23,6 +23,7 @@ def to_dict(listing: Listing) -> dict:
         "pricePerNightCents": listing.price_per_night_cents,
         "maxGuests": listing.max_guests,
         "photoUrls": listing.photo_urls or [],
+        "amenities": listing.amenities or [],
         "status": listing.status,
     }
 
@@ -48,6 +49,7 @@ def create(db: Session, host: User, data: ListingInput) -> Listing:
         price_per_night_cents=data.pricePerNightCents,
         max_guests=data.maxGuests,
         photo_urls=data.photoUrls,
+        amenities=data.amenities,
         status=ListingStatus.PENDING_APPROVAL.value,
     )
     db.add(listing)
@@ -90,6 +92,7 @@ def update(db: Session, host: User, listing_id: str, data: ListingInput) -> List
         "price_per_night_cents": data.pricePerNightCents,
         "max_guests": data.maxGuests,
         "photo_urls": data.photoUrls,
+        "amenities": data.amenities,
     }.items():
         setattr(listing, field, value)
     if listing.status == ListingStatus.APPROVED.value:
