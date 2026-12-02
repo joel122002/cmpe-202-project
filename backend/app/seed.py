@@ -39,11 +39,19 @@ def get_or_create_user(db: Session, name: str, email: str, password: str, role: 
 def get_or_create_listing(db: Session, host: User, values: dict) -> Listing:
     listing = db.scalar(select(Listing).where(Listing.name == values["name"]))
     # Seeded by name, so each demo home keeps the same amenities in every database.
-    amenities = ["Wi-Fi", *Random(values["name"]).sample([item for item in AMENITIES if item != "Wi-Fi"], 5)]
+    rng = Random(values["name"])
+    amenities = ["Wi-Fi", *rng.sample([item for item in AMENITIES if item != "Wi-Fi"], 5)]
+    times = {
+        "check_in_time": rng.choice(["14:00", "15:00", "16:00"]),
+        "check_out_time": rng.choice(["10:00", "11:00", "12:00"]),
+    }
     if listing:
+        # Backfill rows created before these fields existed; values a host has saved are kept.
         if listing.amenities is None:
-            # Backfill rows created before amenities existed; host edits (including an empty list) are kept.
             listing.amenities = amenities
+        for field, value in times.items():
+            if getattr(listing, field) is None:
+                setattr(listing, field, value)
         return listing
     if host.role != Role.HOST.value:
         raise ValueError("Demo listings must belong to a host")
@@ -51,7 +59,7 @@ def get_or_create_listing(db: Session, host: User, values: dict) -> Listing:
     ListingInput(**{aliases.get(key, key): value for key, value in values.items() if key != "status"})
     original_photos = values["photo_urls"]
     rng = Random()
-    values = {**values, "amenities": amenities, "photo_urls": [original_photos[0], *rng.sample([url for url in DEMO_PHOTOS if url != original_photos[0]], 2)]}
+    values = {**values, **times, "amenities": amenities, "photo_urls": [original_photos[0], *rng.sample([url for url in DEMO_PHOTOS if url != original_photos[0]], 2)]}
     listing = Listing(host_id=host.id, **values)
     db.add(listing)
     db.flush()

@@ -5,9 +5,10 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Booking, BookingStatus, HostProfile, Listing, ListingStatus, Review
+from ..models import Booking, BookingStatus, Listing, ListingStatus, Review
 from ..modules.common import distance_miles, nights
-from ..schemas import WEEKDAYS
+from ..modules.listings import check_times
+from ..schemas import DEFAULT_CHECK_IN
 
 router = APIRouter(prefix="/search", tags=["search"])
 
@@ -41,7 +42,7 @@ def search_listings(
     zipCode: str | None = None,
     latitude: float | None = Query(default=None, ge=-90, le=90),
     longitude: float | None = Query(default=None, ge=-180, le=180),
-    checkInTime: time | None = None,
+    arrivalTime: time | None = None,
     db: Session = Depends(get_db),
 ):
     nights(checkIn, checkOut)
@@ -61,6 +62,9 @@ def search_listings(
         )
         .exists(),
     ]
+    if arrivalTime is not None:
+        # Keep homes the guest can check in to by their arrival time.
+        filters.append(func.coalesce(Listing.check_in_time, DEFAULT_CHECK_IN) <= arrivalTime.strftime("%H:%M"))
     if city:
         city = city.strip()
         if not db.scalar(
@@ -103,19 +107,6 @@ def search_listings(
             if listing.latitude is not None and listing.longitude is not None
             and distance_miles(latitude, longitude, listing.latitude, listing.longitude) <= 25
         ]
-    if checkInTime is not None:
-        # Keep homes whose host is available on the check-in weekday at the requested arrival time.
-        arrival = checkInTime.strftime("%H:%M")
-        weekday = WEEKDAYS[checkIn.weekday()]
-        host_ids = {listing.host_id for listing in rows}
-        hours = {
-            profile.host_id: (profile.weekly_availability or {}).get(weekday)
-            for profile in db.scalars(select(HostProfile).where(HostProfile.host_id.in_(host_ids)))
-        }
-        rows = [
-            listing for listing in rows
-            if (day := hours.get(listing.host_id)) and day["start"] <= arrival < day["end"]
-        ]
     data = []
     for listing in rows:
         average, count = db.execute(
@@ -132,6 +123,7 @@ def search_listings(
                 "pricePerNightCents": listing.price_per_night_cents,
                 "maxGuests": listing.max_guests,
                 "amenities": listing.amenities or [],
+                **check_times(listing),
                 "averageRating": round(float(average or 0), 1),
                 "reviewCount": int(count or 0),
             }

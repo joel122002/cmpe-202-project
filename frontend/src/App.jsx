@@ -20,14 +20,19 @@ import { ListingPage, BookingsPage } from './Stays'
 import { Message } from './Ui'
 import { api, clearSession, readSession, saveSession } from './api'
 
+// Hosts and admins cannot book, so they start on their own workspace instead of stay search.
+function homePath(user) {
+  return { HOST: '/host/listings', ADMIN: '/admin/listings' }[user?.role] || '/search'
+}
+
 function Layout({ user, onLogout }) {
   const location = useLocation()
   return (
     <>
       <header className="topbar">
-        <Link className="brand" to="/search">Stay Simple</Link>
+        <Link className="brand" to={homePath(user)}>Stay Simple</Link>
         <nav>
-          <NavLink to="/search">Search</NavLink>
+          {(!user || user.role === 'CUSTOMER') && <NavLink to="/search">Search</NavLink>}
           {user?.role === 'CUSTOMER' && <NavLink to="/bookings">My bookings</NavLink>}
           {user?.role === 'HOST' && <><NavLink to="/host/listings">My listings</NavLink><NavLink to="/host/bookings">Bookings</NavLink><NavLink to="/host/profile">Contact & hours</NavLink><NavLink to="/host/analytics">Analytics</NavLink></>}
           {user?.role === 'ADMIN' && <><NavLink to="/admin/listings">Moderation</NavLink><NavLink to="/admin/analytics">Analytics</NavLink></>}
@@ -42,7 +47,7 @@ function Layout({ user, onLogout }) {
 function Protected({ user, roles, children }) {
   const location = useLocation()
   if (!user) return <Navigate to="/login" state={{ from: location.pathname + location.search + location.hash }} replace />
-  if (roles && !roles.includes(user.role)) return <Navigate to="/search" replace />
+  if (roles && !roles.includes(user.role)) return <Navigate to={homePath(user)} replace />
   return children
 }
 
@@ -70,7 +75,7 @@ function Login({ onLogin }) {
       const auth = await api('/auth/login', { method: 'POST', body: JSON.stringify(form) })
       saveSession(auth)
       onLogin(auth.user)
-      navigate(location.state?.from || '/search', { replace: true })
+      navigate(location.state?.from || homePath(auth.user), { replace: true })
     } catch (err) { setError(err.message) }
     finally { setBusy(false) }
   }
@@ -100,7 +105,7 @@ function Register({ onLogin }) {
     try {
       await api('/auth/register', { method: 'POST', body: JSON.stringify(form) })
       const auth = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: form.email, password: form.password }) })
-      saveSession(auth); onLogin(auth.user); navigate(location.state?.from || '/search', { replace: true })
+      saveSession(auth); onLogin(auth.user); navigate(location.state?.from || homePath(auth.user), { replace: true })
     } catch (err) { setError(err.message) }
     finally { setBusy(false) }
   }
@@ -127,7 +132,7 @@ export default function App() {
   return <Routes key={user?.id || 'guest'}>
     <Route element={<Layout user={user} onLogout={logout} />}>
       <Route path="/login" element={<Login onLogin={setUser} />} /><Route path="/register" element={<Register onLogin={setUser} />} />
-      <Route path="/search" element={<SearchPage />} /><Route path="/listings/:id" element={<ListingPage user={user} />} />
+      <Route path="/search" element={user && user.role !== 'CUSTOMER' ? <Navigate to={homePath(user)} replace /> : <SearchPage />} /><Route path="/listings/:id" element={<ListingPage user={user} />} />
       <Route path="/bookings" element={<Protected user={user} roles={['CUSTOMER']}><BookingsPage /></Protected>} />
       <Route path="/bookings/:id/review" element={<Protected user={user} roles={['CUSTOMER']}><ReviewPage /></Protected>} />
       <Route path="/host/listings" element={<Protected user={user} roles={['HOST']}><HostListings /></Protected>} />
@@ -141,7 +146,7 @@ export default function App() {
         <Route path="listings" element={<AdminListings />} />
         <Route path="analytics" element={<Analytics admin />} />
       </Route>
-      <Route path="*" element={<Navigate to="/search" replace />} />
+      <Route path="*" element={<Navigate to={homePath(user)} replace />} />
     </Route>
   </Routes>
 }

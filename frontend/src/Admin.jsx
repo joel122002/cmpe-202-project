@@ -80,6 +80,7 @@ export function AdminListings() {
               <dl className="moderation-facts">
                 <div><dt>Nightly rate</dt><dd>{price(listing.pricePerNightCents)}</dd></div>
                 <div><dt>Capacity</dt><dd>{listing.maxGuests} {listing.maxGuests === 1 ? 'guest' : 'guests'}</dd></div>
+                <div><dt>Check-in / checkout</dt><dd>{listing.checkInTime} / {listing.checkOutTime}</dd></div>
                 <div><dt>Amenities</dt><dd>{listing.amenities.length ? listing.amenities.join(', ') : 'None listed'}</dd></div>
               </dl>
               <div className="row-actions">

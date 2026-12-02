@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { bookingCategory, filterBookings } from './bookings'
 import { api, readSearchPreferences, saveSearchPreferences } from './api'
 import { HostContact } from './HostProfile'
+import { formatClock } from './times'
 import { ConfirmDialog, displayDate, Message, price, PhotoCarousel, PropertyPhoto, Status } from './Ui'
 
 export function ListingPage({ user }) {
@@ -67,6 +68,10 @@ export function ListingPage({ user }) {
             </div>
             <p className="property-description">{listing.description}</p>
           </div>
+          <dl className="property-times" aria-label="Check-in and checkout">
+            <div><dt>Check-in</dt><dd>From {formatClock(listing.checkInTime)}</dd></div>
+            <div><dt>Checkout</dt><dd>By {formatClock(listing.checkOutTime)}</dd></div>
+          </dl>
           {listing.amenities.length > 0 && <div className="property-amenities"><h3>What this place offers</h3><ul className="amenity-chips">{listing.amenities.map(amenity => <li key={amenity}>{amenity}</li>)}</ul></div>}
           <dl className="property-facts">
             <div><dt><span className="property-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><circle cx="9" cy="7" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 5v2" /></svg></span>Group size</dt><dd>{listing.maxGuests} {listing.maxGuests === 1 ? 'guest' : 'guests'}<small>Maximum occupancy</small></dd></div>
@@ -120,7 +125,7 @@ export function ListingPage({ user }) {
           {form.checkIn && form.checkOut && !validStay && <p className="error" role="alert">Check-out must be after check-in, with a maximum stay of 14 nights.</p>}
           <Message error={error} /><button className="primary property-book-button" disabled={busy || !validStay}>{busy ? 'Booking your stay…' : 'Book stay'} <span aria-hidden="true">↗</span></button>
         </form> : <>{!user ? <Link className="button primary property-book-button" to="/login" state={{ from: location.pathname + location.search + location.hash }}>Log in to book <span aria-hidden="true">↗</span></Link> : <p className="notice">Bookings are available to customer accounts.</p>}</>}
-        <div className="property-booking-note"><span aria-hidden="true">⌂</span><p>Up to {listing.maxGuests} guests <span>·</span> Maximum 14 nights</p></div>
+        <div className="property-booking-note"><span aria-hidden="true">⌂</span><p>Up to {listing.maxGuests} guests <span>·</span> Maximum 14 nights<br />Check-in from {formatClock(listing.checkInTime)} <span>·</span> Checkout by {formatClock(listing.checkOutTime)}</p></div>
       </aside>
     </div>
   </article>

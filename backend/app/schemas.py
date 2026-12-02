@@ -52,9 +52,14 @@ WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", 
 Weekday = Literal["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
 
+CLOCK_TIME = r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+# Used for listings saved before check-in and checkout times existed.
+DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT = "15:00", "11:00"
+
+
 class ContactHours(RequestBody):
-    start: str = Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
-    end: str = Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
+    start: str = Field(pattern=CLOCK_TIME)
+    end: str = Field(pattern=CLOCK_TIME)
 
     @model_validator(mode="after")
     def ordered_hours(self):
@@ -115,6 +120,8 @@ class ListingInput(RequestBody):
     maxGuests: int = Field(gt=0)
     photoUrls: list[str] = Field(default_factory=list)
     amenities: list[Amenity] = Field(default_factory=list)
+    checkInTime: str = Field(default=DEFAULT_CHECK_IN, pattern=CLOCK_TIME)
+    checkOutTime: str = Field(default=DEFAULT_CHECK_OUT, pattern=CLOCK_TIME)
 
     @field_validator("amenities")
     @classmethod
@@ -137,6 +144,8 @@ class ListingOut(BaseModel):
     maxGuests: int
     photoUrls: list[str]
     amenities: list[str]
+    checkInTime: str
+    checkOutTime: str
     status: ListingStatus
 
 
@@ -150,6 +159,8 @@ class SearchResult(BaseModel):
     pricePerNightCents: int
     maxGuests: int
     amenities: list[str]
+    checkInTime: str
+    checkOutTime: str
     averageRating: float
     reviewCount: int
 

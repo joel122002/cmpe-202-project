@@ -5,7 +5,7 @@ from fastapi import HTTPException
 
 from ..errors import APIError
 from ..models import Listing, ListingStatus, Review, User
-from ..schemas import ListingInput
+from ..schemas import DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, ListingInput
 
 
 def to_dict(listing: Listing) -> dict:
@@ -24,7 +24,15 @@ def to_dict(listing: Listing) -> dict:
         "maxGuests": listing.max_guests,
         "photoUrls": listing.photo_urls or [],
         "amenities": listing.amenities or [],
+        **check_times(listing),
         "status": listing.status,
+    }
+
+
+def check_times(listing: Listing) -> dict:
+    return {
+        "checkInTime": listing.check_in_time or DEFAULT_CHECK_IN,
+        "checkOutTime": listing.check_out_time or DEFAULT_CHECK_OUT,
     }
 
 
@@ -50,6 +58,8 @@ def create(db: Session, host: User, data: ListingInput) -> Listing:
         max_guests=data.maxGuests,
         photo_urls=data.photoUrls,
         amenities=data.amenities,
+        check_in_time=data.checkInTime,
+        check_out_time=data.checkOutTime,
         status=ListingStatus.PENDING_APPROVAL.value,
     )
     db.add(listing)
@@ -93,6 +103,8 @@ def update(db: Session, host: User, listing_id: str, data: ListingInput) -> List
         "max_guests": data.maxGuests,
         "photo_urls": data.photoUrls,
         "amenities": data.amenities,
+        "check_in_time": data.checkInTime,
+        "check_out_time": data.checkOutTime,
     }.items():
         setattr(listing, field, value)
     if listing.status == ListingStatus.APPROVED.value:

@@ -641,3 +641,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 110px; }
 .amenity-picker > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem 1rem; }
 .amenity-picker label { display: flex; flex-direction: row; align-items: center; gap: .5rem; font-weight: 500; }
 .amenity-picker input { width: auto; }
+.property-times { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.25rem 0 0; }
+.property-times > div { padding: .75rem 1rem; border: 1px solid #e0e6db; border-radius: 12px; background: #fffefa; }
+.property-times dt { color: #71806b; font-size: .7rem; font-weight: 600; }
+.property-times dd { margin: .25rem 0 0; font-weight: 700; color: var(--green-dark); }

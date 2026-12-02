@@ -9,7 +9,7 @@ import { api, readSearchPreferences, saveSearchPreferences } from './api'
 import { Message, price, PhotoCarousel } from './Ui'
 
 export default function SearchPage() {
-  const [form, setForm] = useState(() => ({ ...readSearchPreferences(), address: null, city: null, state: null, zipCode: null, checkInTime: '' }))
+  const [form, setForm] = useState(() => ({ ...readSearchPreferences(), address: null, city: null, state: null, zipCode: null, arrivalTime: '' }))
   const [locations, setLocations] = useState([])
   const [results, setResults] = useState([])
   const [searched, setSearched] = useState(false)
@@ -52,7 +52,7 @@ export default function SearchPage() {
     setError('')
     try {
       const params = new URLSearchParams({ checkIn: form.checkIn, checkOut: form.checkOut, guests: form.guests })
-      if (form.checkInTime) params.set('checkInTime', form.checkInTime)
+      if (form.arrivalTime) params.set('arrivalTime', form.arrivalTime)
       const address = form.address
       if (address?.stateCode && !address.cityName) {
         const stateName = address.stateName?.toLowerCase()
@@ -89,7 +89,7 @@ export default function SearchPage() {
         <div className="search-location"><label htmlFor="search-zip">ZIP code</label><Select {...selectMenuProps} inputId="search-zip" className="location-select" classNamePrefix="location" options={zipOptions} value={form.zipCode} onChange={zipCode => setForm(current => ({ ...current, ...searchZipFields(zipCode, locations) }))} isClearable isSearchable placeholder="Any ZIP" /></div>
         <label className="search-date" htmlFor="check-in">Check-in<input id="check-in" type="date" value={form.checkIn} onChange={e => setForm({ ...form, checkIn: e.target.value })} required /></label>
         <label className="search-date" htmlFor="check-out">Check-out<input id="check-out" type="date" min={form.checkIn || undefined} value={form.checkOut} onChange={e => setForm({ ...form, checkOut: e.target.value })} required /></label>
-        <label className="search-time" htmlFor="search-time">Arrival time<input id="search-time" type="time" value={form.checkInTime} onChange={e => setForm({ ...form, checkInTime: e.target.value })} title="Optional. Shows homes whose host is available to check you in at this time." /></label>
+        <label className="search-time" htmlFor="search-time">Arrival time<input id="search-time" type="time" value={form.arrivalTime} onChange={e => setForm({ ...form, arrivalTime: e.target.value })} title="Optional. Shows homes you can check in to by this time." /></label>
         <label className="search-guests" htmlFor="search-guests">Your group<input id="search-guests" type="number" size="2" min="1" value={form.guests} onChange={e => setForm({ ...form, guests: e.target.value })} required /></label>
         <button className="primary search-submit" disabled={busy}><span className="search-submit-label">{busy ? 'Finding your stay…' : 'Explore stays'}</span><span aria-hidden="true">↗</span></button>
       </form>

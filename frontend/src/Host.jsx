@@ -66,7 +66,7 @@ export function HostListings() {
   </>
 }
 
-const emptyForm = { name: '', description: '', address: '', city: '', state: '', zipCode: '', latitude: '', longitude: '', pricePerNightCents: 12500, maxGuests: 2, photoUrls: [], amenities: [] }
+const emptyForm = { name: '', description: '', address: '', city: '', state: '', zipCode: '', latitude: '', longitude: '', pricePerNightCents: 12500, maxGuests: 2, photoUrls: [], amenities: [], checkInTime: '15:00', checkOutTime: '11:00' }
 
 export function ListingForm() {
   const { id } = useParams()
@@ -131,6 +131,10 @@ export function ListingForm() {
         <div className="form-row">
           {field('latitude', 'Latitude (optional)', 'number', { required: false, step: 'any', min: -90, max: 90 })}
           {field('longitude', 'Longitude (optional)', 'number', { required: false, step: 'any', min: -180, max: 180 })}
+        </div>
+        <div className="form-row">
+          {field('checkInTime', 'Check-in from', 'time')}
+          {field('checkOutTime', 'Checkout by', 'time')}
         </div>
         <fieldset className="amenity-picker">
           <legend>Amenities</legend>

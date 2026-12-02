@@ -664,52 +664,45 @@ def test_listing_amenities_are_validated_saved_and_shown_in_search():
         assert client.get(f"/api/v1/listings/{listing['id']}").json()["data"]["amenities"] == ["Kitchen"]
 
 
-def test_search_by_check_in_time_uses_host_hours_for_that_weekday():
+def test_listing_check_in_and_checkout_times_are_validated_shown_and_used_by_arrival_search():
     with TestClient(app) as client:
-        client.post(
-            "/api/v1/auth/register",
-            json={"name": "No Hours Host", "email": "nohours@example.com", "password": "Host123!", "role": "HOST"},
-        ).raise_for_status()
+        host = authorization(client, "host.pending@example.com", "Host123!")
         admin = authorization(client, "admin@example.com", "Admin123!")
-        no_hours = authorization(client, "nohours@example.com", "Host123!")
-        created = client.post("/api/v1/listings", headers=no_hours, json={
-            "name": "No Hours Rental", "description": "A test rental",
+        payload = {
+            "name": "Check-in Time Rental", "description": "A test rental",
             "address": "50 Test Street", "city": "Austin", "state": "TX", "zipCode": "78701",
             "pricePerNightCents": 10000, "maxGuests": 2,
-        })
-        no_hours_id = created.json()["data"]["id"]
-        client.post(f"/api/v1/admin/listings/{no_hours_id}/approve", headers=admin).raise_for_status()
+        }
+        for times in ({"checkInTime": "9am"}, {"checkOutTime": "24:00"}):
+            invalid = client.post("/api/v1/listings", headers=host, json={**payload, **times})
+            assert invalid.status_code == 400, times
+        defaulted = client.post("/api/v1/listings", headers=host, json={**payload, "name": "Default Times Rental"}).json()["data"]
+        assert (defaulted["checkInTime"], defaulted["checkOutTime"]) == ("15:00", "11:00")
+        created = client.post("/api/v1/listings", headers=host, json={**payload, "checkInTime": "18:30", "checkOutTime": "10:00"}).json()["data"]
+        listing_id = created["id"]
+        client.post(f"/api/v1/admin/listings/{listing_id}/approve", headers=admin).raise_for_status()
+        details = client.get(f"/api/v1/listings/{listing_id}").json()["data"]
+        assert (details["checkInTime"], details["checkOutTime"]) == ("18:30", "10:00")
 
-        def owned(email):
-            headers = authorization(client, email, "Host123!")
-            return {row["id"] for row in client.get("/api/v1/hosts/me/listings", headers=headers).json()["data"]}
+        check_in = date.today() + timedelta(days=210)
 
-        weekday_host, sunday_off_host = owned("host@example.com"), owned("host.analytics@example.com")
-        monday = date.today() + timedelta(days=200)
-        monday += timedelta(days=-monday.weekday())
-        saturday = monday + timedelta(days=5)
-
-        def found(check_in, arrival=None):
+        def found(arrival=None):
             params = {"checkIn": check_in.isoformat(), "checkOut": (check_in + timedelta(days=1)).isoformat(), "guests": 1}
             if arrival:
-                params["checkInTime"] = arrival
+                params["arrivalTime"] = arrival
             response = client.get("/api/v1/search/listings", params=params)
             assert response.status_code == 200, response.text
-            return {row["id"] for row in response.json()["data"]}
+            return {row["id"]: row for row in response.json()["data"]}
 
-        everything = found(monday)
-        assert no_hours_id in everything and weekday_host & everything and sunday_off_host & everything
-        # host@example.com: 09:00-17:00 on weekdays. host.analytics@example.com: 08:00-16:00 except Sunday.
-        morning = found(monday, "10:00")
-        assert weekday_host & everything <= morning and sunday_off_host & everything <= morning
-        assert no_hours_id not in morning
-        late = found(monday, "16:30")
-        assert weekday_host & everything <= late and not sunday_off_host & late
-        assert not weekday_host & found(monday, "17:00")
-        weekend = found(saturday, "10:00")
-        assert not weekday_host & weekend and sunday_off_host & weekend
+        assert found()[listing_id]["checkInTime"] == "18:30"
+        assert listing_id not in found("18:00")
+        assert listing_id in found("18:30") and listing_id in found("23:00")
+        assert all(row["checkInTime"] <= "16:00" for row in found("16:00").values())
+
+        updated = client.patch(f"/api/v1/listings/{listing_id}", headers=host, json={**payload, "checkInTime": "12:00"})
+        assert (updated.json()["data"]["checkInTime"], updated.json()["data"]["checkOutTime"]) == ("12:00", "11:00")
 
         invalid = client.get("/api/v1/search/listings", params={
-            "checkIn": monday.isoformat(), "checkOut": (monday + timedelta(days=1)).isoformat(), "guests": 1, "checkInTime": "25:00",
+            "checkIn": check_in.isoformat(), "checkOut": (check_in + timedelta(days=1)).isoformat(), "guests": 1, "arrivalTime": "25:00",
         })
         assert invalid.status_code == 400

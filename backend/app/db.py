@@ -24,11 +24,19 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+LISTING_COLUMNS = {
+    "amenities": "JSON",
+    "check_in_time": "VARCHAR(5)",
+    "check_out_time": "VARCHAR(5)",
+}
+
+
 def add_missing_columns(bind=engine) -> None:
     """Add columns introduced after a database was first created; create_all only adds new tables."""
     # shortcut: hand-written column upgrade until the team adopts Alembic migrations.
     with bind.begin() as connection:
-        columns = {column["name"] for column in inspect(connection).get_columns("listings")}
-        if "amenities" not in columns:
-            if_not_exists = " IF NOT EXISTS" if connection.dialect.name == "postgresql" else ""
-            connection.execute(text(f"ALTER TABLE listings ADD COLUMN{if_not_exists} amenities JSON"))
+        existing = {column["name"] for column in inspect(connection).get_columns("listings")}
+        if_not_exists = " IF NOT EXISTS" if connection.dialect.name == "postgresql" else ""
+        for name, column_type in LISTING_COLUMNS.items():
+            if name not in existing:
+                connection.execute(text(f"ALTER TABLE listings ADD COLUMN{if_not_exists} {name} {column_type}"))

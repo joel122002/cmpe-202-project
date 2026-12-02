@@ -46,16 +46,18 @@ CMPE 202, Fall 2026, Team Project.
 
 The UI and API expose features based on the signed-in user's role. The frontend hides screens a role cannot use, and the backend enforces every permission.
 
+Stay search is for guests and customers. Hosts and admins cannot book, so after login they land on **My listings** or **Moderation**, and the Search link is hidden for them.
+
 ### Customer
 
 - Register and log in as a customer.
 - Search rentals by check-in date, check-out date and number of guests. Stays are 1 to 14 nights.
-- Optionally set an arrival time. Results then include only homes whose host is available to check guests in at that time on the check-in day, based on the host's weekly contact hours.
+- Optionally set an arrival time. Results then include only homes whose check-in time is at or before that time.
 - Filter search by city, state or ZIP code, or search by address with Google Maps.
 - Only approved listings with enough guest capacity and no overlapping confirmed booking are returned.
 - Browse results with photo carousels, location, nightly price, average rating and review count. Carousels visit every saved photo in order; listing details also show all photos as thumbnails.
 - See up to three amenities on each result card, with a count of the rest.
-- Open a listing to see its description, full amenity list, photos, address on an embedded Google Map, reviews and a booking action for the selected dates.
+- Open a listing to see its description, check-in and checkout times, full amenity list, photos, address on an embedded Google Map, reviews and a booking action for the selected dates.
 - Book a stay. The total cost is calculated by the server.
 - View upcoming and past bookings with the property name and photo.
 - Cancel a booking.
@@ -67,7 +69,7 @@ The search dates and guest count are kept for the browser tab, so they carry ove
 ### Host
 
 - Register and log in as a host.
-- Add a listing with name, description, address, city, state, ZIP code, map coordinates, nightly price, maximum guests, amenities and photos. Upload multiple photos, preview, remove and reorder them; the first photo is the cover. Saving waits for uploads to finish and preserves the exact visible order.
+- Add a listing with name, description, address, city, state, ZIP code, map coordinates, nightly price, maximum guests, check-in time, checkout time, amenities and photos. New listings default to check-in at 3:00 PM and checkout at 11:00 AM. Upload multiple photos, preview, remove and reorder them; the first photo is the cover. Saving waits for uploads to finish and preserves the exact visible order.
 - Use Google Places autocomplete in the listing form to fill the address and coordinates, or enter fields manually. Manual address edits discard stale coordinates.
 - Save contact email, phone, timezone and weekly contact hours on **Contact & hours**. This host-wide schedule applies across properties and does not restrict bookings.
 - View, edit and remove their own listings.
@@ -425,7 +427,7 @@ Error response:
 | GET | `/admin/analytics?periodDays=30` | Admin | Platform analytics |
 | GET | `/health` | Public | Health check used by the load balancer |
 
-Search takes the required query parameters `checkIn`, `checkOut` and `guests`, and the optional parameters `city`, `state`, `zipCode`, `latitude`, `longitude` and `checkInTime` (`HH:MM`). When a city, state or ZIP filter is supplied, it must match an approved listing address. Google Places address search sends selected coordinates; both coordinates are required together and restrict results to listings within 25 miles. `checkInTime` keeps listings whose host's hours for the check-in weekday satisfy `start <= checkInTime < end`; hosts without saved hours are excluded.
+Search takes the required query parameters `checkIn`, `checkOut` and `guests`, and the optional parameters `city`, `state`, `zipCode`, `latitude`, `longitude` and `arrivalTime` (`HH:MM`). When a city, state or ZIP filter is supplied, it must match an approved listing address. Google Places address search sends selected coordinates; both coordinates are required together and restrict results to listings within 25 miles. `arrivalTime` keeps listings whose `checkInTime` is at or before the arrival time.
 
 Admin removal sets any listing to `REMOVED`, hides it from management and customer search, and blocks new bookings. Existing bookings and reviews are preserved. Repeated removal succeeds; an unknown listing returns `404`.
 
@@ -472,7 +474,9 @@ Create or update a listing:
   "pricePerNightCents": 12500,
   "maxGuests": 4,
   "photoUrls": ["https://example.com/photo.jpg"],
-  "amenities": ["Wi-Fi", "Kitchen", "Free parking"]
+  "amenities": ["Wi-Fi", "Kitchen", "Free parking"],
+  "checkInTime": "15:00",
+  "checkOutTime": "11:00"
 }
 ```
 
@@ -558,7 +562,7 @@ Responses never include password hashes, secrets or stack traces.
 | --- | --- |
 | `users` | `id` (UUID PK), `name`, `email` (unique), `password_hash`, `role` (`CUSTOMER` \| `HOST` \| `ADMIN`), `created_at`, `updated_at` |
 | `host_profiles` | `host_id` (PK, FK to `users.id`), `contact_email`, `phone`, `timezone`, `weekly_availability` (JSON) |
-| `listings` | `id` (UUID PK), `host_id` → `users.id`, `name`, `description`, `address`, `city`, `state`, `zip_code`, `latitude` (nullable), `longitude` (nullable), `price_per_night_cents` (> 0), `max_guests` (> 0), `photo_urls` (JSON array), `amenities` (JSON array of fixed values such as `Wi-Fi`, `Kitchen`, `Pool`), `status` (`PENDING_APPROVAL` \| `APPROVED` \| `REJECTED` \| `REMOVED`), `created_at`, `updated_at` |
+| `listings` | `id` (UUID PK), `host_id` → `users.id`, `name`, `description`, `address`, `city`, `state`, `zip_code`, `latitude` (nullable), `longitude` (nullable), `price_per_night_cents` (> 0), `max_guests` (> 0), `photo_urls` (JSON array), `amenities` (JSON array of fixed values such as `Wi-Fi`, `Kitchen`, `Pool`), `check_in_time`, `check_out_time` (`HH:MM`), `status` (`PENDING_APPROVAL` \| `APPROVED` \| `REJECTED` \| `REMOVED`), `created_at`, `updated_at` |
 | `bookings` | `id` (UUID PK), `listing_id` → `listings.id`, `customer_id` → `users.id`, `check_in`, `check_out`, `guests` (> 0), `total_cost_cents`, `status` (`CONFIRMED` \| `CANCELLED`), `created_at`, `updated_at` |
 | `reviews` | `id` (UUID PK), `booking_id` → `bookings.id` (unique), `listing_id` → `listings.id`, `customer_id` → `users.id`, `rating` (1 to 5), `comment` (nullable), `created_at`, `updated_at` |
 

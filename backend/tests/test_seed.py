@@ -124,19 +124,21 @@ def test_seed_helpers_reject_invalid_data_and_skip_unavailable_stays(seeded_db):
     assert seed.get_or_create_booking(db, pending, customer, start, start + timedelta(days=2), 1, BookingStatus.CONFIRMED) is None
 
 
-def test_seed_backfills_missing_amenities_and_keeps_host_choices(seeded_db):
+def test_seed_backfills_missing_amenities_and_times_and_keeps_host_choices(seeded_db):
     db = seeded_db
     listings = db.scalars(select(Listing).order_by(Listing.name)).all()
     assert all("Wi-Fi" in listing.amenities and len(listing.amenities) == 6 for listing in listings)
-    upgraded, cleared = listings[0], listings[1]
-    upgraded.amenities = None
-    cleared.amenities = []
+    assert all(listing.check_in_time and listing.check_out_time for listing in listings)
+    upgraded, edited = listings[0], listings[1]
+    upgraded.amenities = upgraded.check_in_time = upgraded.check_out_time = None
+    edited.amenities, edited.check_in_time = [], "13:00"
     db.commit()
     seed.seed_demo_data(db)
     db.refresh(upgraded)
-    db.refresh(cleared)
+    db.refresh(edited)
     assert "Wi-Fi" in upgraded.amenities
-    assert cleared.amenities == []
+    assert upgraded.check_in_time and upgraded.check_out_time
+    assert edited.amenities == [] and edited.check_in_time == "13:00"
 
 
 def test_add_missing_columns_upgrades_an_existing_listings_table():
@@ -151,7 +153,8 @@ def test_add_missing_columns_upgrades_an_existing_listings_table():
             connection.execute(text("INSERT INTO listings (id, name) VALUES ('old', 'Existing listing')"))
         add_missing_columns(engine)
         add_missing_columns(engine)
-        assert "amenities" in {column["name"] for column in inspect(engine).get_columns("listings")}
+        columns = {column["name"] for column in inspect(engine).get_columns("listings")}
+        assert {"amenities", "check_in_time", "check_out_time"} <= columns
         with engine.connect() as connection:
             assert connection.execute(text("SELECT name, amenities FROM listings")).one() == ("Existing listing", None)
     finally:
