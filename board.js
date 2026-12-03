@@ -50,11 +50,6 @@ function showStory(story) {
   dialog.querySelector('#criteria').replaceChildren(
     ...story.acceptanceCriteria.map(criterion => element('li', criterion))
   );
-  dialog.querySelector('#commits').replaceChildren(...story.commits.map(commit => {
-    const entry = document.createElement('li');
-    entry.append(element('code', commit.hash), ' ' + commit.message);
-    return entry;
-  }));
   dialog.showModal();
 }
 
