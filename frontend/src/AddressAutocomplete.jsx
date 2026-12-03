@@ -1,39 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { addressFromPlace } from './address'
+import { importMapsLibrary } from './maps'
 
 let placesPromise
 
 function loadPlaces() {
-  if (!import.meta.env.VITE_GOOGLE_MAPS_API_KEY) return Promise.reject(new Error('Google Maps address search is not configured.'))
-  if (!placesPromise) {
-    const sdkReady = typeof window.google?.maps?.importLibrary === 'function' ? Promise.resolve() : new Promise((resolve, reject) => {
-      const script = document.createElement('script')
-      const callback = 'staySimpleMapsReady'
-      function finish(error) {
-        window.clearTimeout(timeout)
-        delete window[callback]
-        if (error) {
-          script.remove()
-          reject(error)
-        } else resolve()
-      }
-      const timeout = window.setTimeout(() => finish(new Error('Google Maps did not signal readiness. Check the browser console for Google Maps API errors.')), 15000)
-      window[callback] = () => finish()
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(import.meta.env.VITE_GOOGLE_MAPS_API_KEY)}&v=weekly&loading=async&callback=${callback}`
-      script.async = true
-      script.onerror = () => finish(new Error('Google Maps script failed to load.'))
-      document.head.appendChild(script)
-    })
-    placesPromise = sdkReady.then(async () => {
-      const places = await window.google.maps.importLibrary('places')
-      if (!places.AutocompleteSuggestion || !places.AutocompleteSessionToken) throw new Error('Google Maps loaded without the Places Autocomplete Data API.')
-      return places
-    })
-  }
+  placesPromise ||= importMapsLibrary('places').then(places => {
+    if (!places.AutocompleteSuggestion || !places.AutocompleteSessionToken) throw new Error('Google Maps loaded without the Places Autocomplete Data API.')
+    return places
+  }).catch(error => {
+    placesPromise = null
+    throw error
+  })
   return placesPromise
 }
 
-export default function AddressAutocomplete({ value, onChange, id = 'search-address', placeholder = 'Any address', required = false }) {
+export default function AddressAutocomplete({ value, onChange, id = 'search-address', placeholder = 'Any address', required = false, placeTypes, unavailableText = 'Address suggestions are unavailable.' }) {
   const [suggestions, setSuggestions] = useState([])
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
@@ -61,7 +43,7 @@ export default function AddressAutocomplete({ value, onChange, id = 'search-addr
     }).catch(error => {
       if (active) {
         console.error('Google Maps address autocomplete failed to load.', error)
-        setError('Address suggestions are unavailable.')
+        setError(unavailableText)
       }
     })
     return () => { active = false; ++requestRef.current }
@@ -80,11 +62,12 @@ export default function AddressAutocomplete({ value, onChange, id = 'search-addr
       const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
         input,
         includedRegionCodes: ['us'],
+        ...(placeTypes ? { includedPrimaryTypes: placeTypes } : {}),
         sessionToken: sessionTokenRef.current,
       })
       if (requestId === requestRef.current) setSuggestions(suggestions.map(item => item.placePrediction).filter(Boolean))
     } catch (error) {
-      if (requestId === requestRef.current) setError('Address suggestions are unavailable.')
+      if (requestId === requestRef.current) setError(unavailableText)
       console.error('Google Maps address suggestions failed.', error)
     }
   }

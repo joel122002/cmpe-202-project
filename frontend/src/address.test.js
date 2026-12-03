@@ -9,16 +9,17 @@ const locations = [{ city: 'Boston', state: 'MA', zipCodes: ['02108'] }, { city:
 test('address search populates ZIP and normalizes ZIP+4 for the listing catalog', () => {
   const address = { label: '10 Main Street', cityName: 'boston', stateCode: 'MA', zipCode: '02108-1234' }
   assert.deepEqual(searchAddressFields(address, locations), {
-    address, city: { value: 'Boston', label: 'Boston' }, state: { value: 'MA', label: 'MA' }, zipCode: { value: '02108', label: '02108' },
+    address, city: { value: 'Boston', label: 'Boston' }, state: { value: 'MA', label: 'MA' }, zipCode: { label: '02108' },
   })
   assert.equal(searchAddressFields({ label: 'Boston' }, locations).zipCode, null)
 })
 
 test('ZIP-first search fills city/state, clears autocomplete and handles clearing ZIP', () => {
-  const zipCode = { value: '02108', label: '02108' }
+  const zipCode = { label: '02108, Boston, MA, USA', cityName: 'Boston', stateCode: 'MA', zipCode: '02108', latitude: 42.36, longitude: -71.06 }
   assert.deepEqual(searchZipFields(zipCode, locations), {
     address: null, zipCode, city: { value: 'Boston', label: 'Boston' }, state: { value: 'MA', label: 'MA' },
   })
+  assert.deepEqual(searchZipFields({ label: '02108' }, locations), { address: null, zipCode: { label: '02108' }, city: null, state: null })
   assert.deepEqual(searchZipFields(null, locations), { address: null, zipCode: null, city: null, state: null })
 })
 

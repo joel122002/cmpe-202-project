@@ -1,15 +1,22 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import Select from 'react-select'
 import AddressAutocomplete from './AddressAutocomplete'
 import { searchAddressFields, searchZipFields } from './address'
 import StayScene from './StayScene'
 import { amenityPreview } from './amenities'
 import { api, readSearchPreferences, saveSearchPreferences } from './api'
+import { buildSearchParams, RADIUS_OPTIONS, searchOrigin } from './searchParams'
+import SearchMap from './SearchMap'
 import { Message, price, PhotoCarousel } from './Ui'
 
 export default function SearchPage() {
-  const [form, setForm] = useState(() => ({ ...readSearchPreferences(), address: null, city: null, state: null, zipCode: null, arrivalTime: '' }))
+  const navigate = useNavigate()
+  const [form, setForm] = useState(() => ({ ...readSearchPreferences(), address: null, city: null, state: null, zipCode: null, arrivalTime: '', radiusMiles: 25 }))
+  const [searchedOrigin, setSearchedOrigin] = useState(null)
+  const [searchedRadius, setSearchedRadius] = useState(25)
+  const [selectedId, setSelectedId] = useState(null)
+  const [hoveredId, setHoveredId] = useState(null)
   const [locations, setLocations] = useState([])
   const [results, setResults] = useState([])
   const [searched, setSearched] = useState(false)
@@ -25,7 +32,6 @@ export default function SearchPage() {
   useEffect(() => { saveSearchPreferences(form) }, [form.checkIn, form.checkOut, form.guests])
   const cityOptions = [...new Set(locations.map(location => location.city))].map(city => ({ value: city, label: city }))
   const stateOptions = [...new Set(locations.map(location => location.state))].map(state => ({ value: state, label: state }))
-  const zipOptions = [...new Set(locations.filter(location => (!form.city || location.city === form.city.value) && (!form.state || location.state === form.state.value)).flatMap(location => location.zipCodes))].map(zipCode => ({ value: zipCode, label: zipCode }))
 
   function selectAddress(address) {
     setForm(current => ({ ...current, ...searchAddressFields(address, locations) }))
@@ -46,37 +52,43 @@ export default function SearchPage() {
     styles: { menuPortal: base => ({ ...base, zIndex: 20 }) },
   }
 
-  async function search(event) {
-    event.preventDefault()
+  async function runSearch(current) {
     setBusy(true)
     setError('')
     try {
-      const params = new URLSearchParams({ checkIn: form.checkIn, checkOut: form.checkOut, guests: form.guests })
-      if (form.arrivalTime) params.set('arrivalTime', form.arrivalTime)
-      const address = form.address
-      if (address?.stateCode && !address.cityName) {
-        const stateName = address.stateName?.toLowerCase()
-        const stateCode = address.stateCode.toLowerCase()
-        const catalogState = locations.find(({ state }) => state.toLowerCase() === stateCode)
-          ?? locations.find(({ state }) => state.toLowerCase() === stateName)
-        params.set('state', catalogState?.state ?? address.stateCode)
-      } else {
-        if (address?.latitude != null && address.longitude != null) {
-          params.set('latitude', address.latitude)
-          params.set('longitude', address.longitude)
-        } else if (address?.label.trim()) {
-          setError('Choose an address or state from the suggestions, or clear the Address field.')
-          return
-        } else {
-          if (form.city) params.set('city', form.city.value)
-          if (form.state) params.set('state', form.state.value)
-        }
-        if (form.zipCode) params.set('zipCode', form.zipCode.value)
-      }
-      setResults(await api(`/search/listings?${params}`))
+      const params = buildSearchParams(current, locations)
+      const rows = await api(`/search/listings?${params}`)
+      setResults(rows)
+      setSearchedOrigin(searchOrigin(current))
+      setSearchedRadius(current.radiusMiles)
+      setSelectedId(null)
       setSearched(true)
     } catch (err) { setError(err.message) }
     finally { setBusy(false) }
+  }
+
+  function search(event) {
+    event.preventDefault()
+    runSearch(form)
+  }
+
+  function changeRadius(event) {
+    const next = { ...form, radiusMiles: Number(event.target.value) }
+    setForm(next)
+    runSearch(next)
+  }
+
+  // "Search this area" from the map: the visible area becomes the search location.
+  function searchArea({ latitude, longitude, radiusMiles }) {
+    const radius = RADIUS_OPTIONS.find(option => option >= radiusMiles) ?? RADIUS_OPTIONS.at(-1)
+    const next = { ...form, address: { label: 'Map area', latitude, longitude }, city: null, state: null, zipCode: null, radiusMiles: radius }
+    setForm(next)
+    runSearch(next)
+  }
+
+  function selectFromMap(id) {
+    setSelectedId(id)
+    if (id) document.getElementById(`stay-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
   return <div className="landing-page">
@@ -86,7 +98,7 @@ export default function SearchPage() {
         <div className="search-location search-address"><label htmlFor="search-address">Address</label><AddressAutocomplete value={form.address} onChange={selectAddress} /></div>
         <div className="search-location"><label htmlFor="search-city">City</label><Select {...selectMenuProps} inputId="search-city" className="location-select" classNamePrefix="location" options={cityOptions} value={form.city} onChange={selectCity} isClearable isSearchable placeholder="Any city" /></div>
         <div className="search-location"><label htmlFor="search-state">State</label><Select {...selectMenuProps} inputId="search-state" className="location-select" classNamePrefix="location" options={stateOptions} value={form.state} onChange={selectState} isClearable isSearchable placeholder="Any state" /></div>
-        <div className="search-location"><label htmlFor="search-zip">ZIP code</label><Select {...selectMenuProps} inputId="search-zip" className="location-select" classNamePrefix="location" options={zipOptions} value={form.zipCode} onChange={zipCode => setForm(current => ({ ...current, ...searchZipFields(zipCode, locations) }))} isClearable isSearchable placeholder="Any ZIP" /></div>
+        <div className="search-location"><label htmlFor="search-zip">ZIP code</label><AddressAutocomplete id="search-zip" value={form.zipCode} placeTypes={['postal_code']} placeholder="Any ZIP" unavailableText="ZIP suggestions are unavailable; type a 5-digit ZIP." onChange={zipCode => setForm(current => ({ ...current, ...searchZipFields(zipCode.label ? zipCode : null, locations) }))} /></div>
         <label className="search-date" htmlFor="check-in">Check-in<input id="check-in" type="date" value={form.checkIn} onChange={e => setForm({ ...form, checkIn: e.target.value })} required /></label>
         <label className="search-date" htmlFor="check-out">Check-out<input id="check-out" type="date" min={form.checkIn || undefined} value={form.checkOut} onChange={e => setForm({ ...form, checkOut: e.target.value })} required /></label>
         <label className="search-time" htmlFor="search-time">Arrival time<input id="search-time" type="time" value={form.arrivalTime} onChange={e => setForm({ ...form, arrivalTime: e.target.value })} title="Optional. Shows homes you can check in to by this time." /></label>
@@ -105,17 +117,24 @@ export default function SearchPage() {
     </section>}
 
     {searched && <section className="landing-results" aria-labelledby="results-title" aria-busy={busy}>
-      <div className="results-header"><div><p className="eyebrow">Find your kind of somewhere</p><h2 id="results-title">Good places. Better days.</h2></div><span className="results-count" role="status">{busy ? 'Looking for your next stay…' : `${results.length} ${results.length === 1 ? 'stay' : 'stays'} found`}</span></div>
-      {results.length > 0 ? <div className="grid landing-listings">
-        {results.map((listing, index) => <article className="listing-card" style={{ '--card-order': Math.min(index, 5) }} key={listing.id}>
-          <div className="stay-card-media"><PhotoCarousel photos={listing.photoUrls} name={listing.name} href={`/listings/${listing.id}`} /><span className="stay-card-rating">{listing.reviewCount ? `★ ${listing.averageRating.toFixed(1)} · ${listing.reviewCount}` : 'No reviews yet'}</span></div>
-          <Link className="listing-card-content" to={`/listings/${listing.id}`}><p className="stay-card-location">{listing.city}, {listing.state}</p><h3>{listing.name}</h3>{listing.amenities.length > 0 && (({ shown, hidden }) => <ul className="amenity-chips" aria-label="Amenities">{shown.map(amenity => <li key={amenity}>{amenity}</li>)}{hidden > 0 && <li>+{hidden} more</li>}</ul>)(amenityPreview(listing.amenities))}<div className="stay-card-footer"><span><strong>{price(listing.pricePerNightCents)}</strong> / night</span><span>{listing.maxGuests} guests</span></div></Link>
-        </article>)}
-      </div> : <div className="discovery-empty">
-        <div className="discovery-mark" aria-hidden="true">⌕</div>
-        <div><h3>Somewhere else is calling.</h3><p>No homes match this search. Try different dates, a nearby city, or a smaller group.</p></div>
-        <a href="#stay-search" aria-label="Back to stay search">Try another search <span aria-hidden="true">↗</span></a>
-      </div>}
+      <div className="results-header"><div><p className="eyebrow">Find your kind of somewhere</p><h2 id="results-title">Good places. Better days.</h2></div><div className="results-tools">{searchedOrigin && <label className="radius-select">Within<select value={form.radiusMiles} onChange={changeRadius} disabled={busy}>{RADIUS_OPTIONS.map(miles => <option key={miles} value={miles}>{miles} miles</option>)}</select></label>}<span className="results-count" role="status">{busy ? 'Looking for your next stay…' : `${results.length} ${results.length === 1 ? 'stay' : 'stays'} found`}</span></div></div>
+      <div className="results-layout">
+        <div className="results-list">
+          {results.length > 0 ? <div className="grid landing-listings">
+            {results.map((listing, index) => <article id={`stay-${listing.id}`} className={`listing-card${selectedId === listing.id ? ' is-selected' : ''}`} style={{ '--card-order': Math.min(index, 5) }} key={listing.id} onMouseEnter={() => setHoveredId(listing.id)} onMouseLeave={() => setHoveredId(null)}>
+              <div className="stay-card-media"><PhotoCarousel photos={listing.photoUrls} name={listing.name} href={`/listings/${listing.id}`} /><span className="stay-card-rating">{listing.reviewCount ? `★ ${listing.averageRating.toFixed(1)} · ${listing.reviewCount}` : 'No reviews yet'}</span></div>
+              <Link className="listing-card-content" to={`/listings/${listing.id}`}><p className="stay-card-location">{listing.city}, {listing.state}{listing.distanceMiles != null && ` · ${listing.distanceMiles} mi away`}</p><h3>{listing.name}</h3>{listing.amenities.length > 0 && (({ shown, hidden }) => <ul className="amenity-chips" aria-label="Amenities">{shown.map(amenity => <li key={amenity}>{amenity}</li>)}{hidden > 0 && <li>+{hidden} more</li>}</ul>)(amenityPreview(listing.amenities))}<div className="stay-card-footer"><span><strong>{price(listing.pricePerNightCents)}</strong> / night</span><span>{listing.maxGuests} guests</span></div></Link>
+            </article>)}
+          </div> : <div className="discovery-empty">
+            <div className="discovery-mark" aria-hidden="true">⌕</div>
+            <div><h3>Somewhere else is calling.</h3><p>No homes match this search. Try different dates, a wider radius, or move the map and search this area.</p></div>
+            <a href="#stay-search" aria-label="Back to stay search">Try another search <span aria-hidden="true">↗</span></a>
+          </div>}
+        </div>
+        <aside className="results-map" aria-label="Results map">
+          <SearchMap results={results} origin={searchedOrigin} radiusMiles={searchedRadius} selectedId={selectedId} hoveredId={hoveredId} onSelect={selectFromMap} onOpen={id => navigate(`/listings/${id}`)} onSearchArea={searchArea} />
+        </aside>
+      </div>
     </section>}
 
     <div className="stay-promises" aria-label="Booking essentials">

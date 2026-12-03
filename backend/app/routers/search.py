@@ -43,6 +43,7 @@ def search_listings(
     latitude: float | None = Query(default=None, ge=-90, le=90),
     longitude: float | None = Query(default=None, ge=-180, le=180),
     arrivalTime: time | None = None,
+    radiusMiles: float = Query(default=25, gt=0, le=100),
     db: Session = Depends(get_db),
 ):
     nights(checkIn, checkOut)
@@ -100,13 +101,15 @@ def search_listings(
             raise HTTPException(400, "Choose a ZIP code from the available listings for this location")
         filters.append(Listing.zip_code == zipCode)
     rows = db.scalars(select(Listing).where(*filters).order_by(Listing.created_at.desc())).all()
+    distances = {}
     if latitude is not None and longitude is not None:
-        # shortcut: 25-mile radius, until the product defines a user-selectable distance.
-        rows = [
-            listing for listing in rows
-            if listing.latitude is not None and listing.longitude is not None
-            and distance_miles(latitude, longitude, listing.latitude, listing.longitude) <= 25
-        ]
+        # Proximity search: keep homes within the radius of the chosen point, nearest first.
+        for listing in rows:
+            if listing.latitude is not None and listing.longitude is not None:
+                miles = distance_miles(latitude, longitude, listing.latitude, listing.longitude)
+                if miles <= radiusMiles:
+                    distances[listing.id] = miles
+        rows = sorted((listing for listing in rows if listing.id in distances), key=lambda listing: distances[listing.id])
     data = []
     for listing in rows:
         average, count = db.execute(
@@ -119,6 +122,9 @@ def search_listings(
                 "city": listing.city,
                 "state": listing.state,
                 "zipCode": listing.zip_code,
+                "latitude": listing.latitude,
+                "longitude": listing.longitude,
+                "distanceMiles": round(distances[listing.id], 1) if listing.id in distances else None,
                 "photoUrls": listing.photo_urls or [],
                 "pricePerNightCents": listing.price_per_night_cents,
                 "maxGuests": listing.max_guests,

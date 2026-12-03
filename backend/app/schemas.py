@@ -155,6 +155,9 @@ class SearchResult(BaseModel):
     city: str
     state: str
     zipCode: str
+    latitude: float | None
+    longitude: float | None
+    distanceMiles: float | None
     photoUrls: list[str]
     pricePerNightCents: int
     maxGuests: int

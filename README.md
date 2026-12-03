@@ -53,7 +53,8 @@ Stay search is for guests and customers. Hosts and admins cannot book, so after 
 - Register and log in as a customer.
 - Search rentals by check-in date, check-out date and number of guests. Stays are 1 to 14 nights.
 - Optionally set an arrival time. Results then include only homes whose check-in time is at or before that time.
-- Filter search by city, state or ZIP code, or search by address with Google Maps.
+- Search near a place: pick an address or any US ZIP code from Google suggestions, and results show homes within 5, 10, 25, 50 or 100 miles, nearest first, with their distance. City and state filters still match listing addresses exactly.
+- Browse results beside an interactive Google Map with a price pin for every home. Selecting a pin highlights the matching card and opens a preview linking to the listing; hovering a card highlights its pin. After moving the map, **Search this area** searches the visible area.
 - Only approved listings with enough guest capacity and no overlapping confirmed booking are returned.
 - Browse results with photo carousels, location, nightly price, average rating and review count. Carousels visit every saved photo in order; listing details also show all photos as thumbnails.
 - See up to three amenities on each result card, with a count of the rest.
@@ -427,7 +428,7 @@ Error response:
 | GET | `/admin/analytics?periodDays=30` | Admin | Platform analytics |
 | GET | `/health` | Public | Health check used by the load balancer |
 
-Search takes the required query parameters `checkIn`, `checkOut` and `guests`, and the optional parameters `city`, `state`, `zipCode`, `latitude`, `longitude` and `arrivalTime` (`HH:MM`). When a city, state or ZIP filter is supplied, it must match an approved listing address. Google Places address search sends selected coordinates; both coordinates are required together and restrict results to listings within 25 miles. `arrivalTime` keeps listings whose `checkInTime` is at or before the arrival time.
+Search takes the required query parameters `checkIn`, `checkOut` and `guests`, and the optional parameters `city`, `state`, `zipCode`, `latitude`, `longitude`, `radiusMiles` (1–100, default 25) and `arrivalTime` (`HH:MM`). When a city, state or ZIP filter is supplied, it must match an approved listing address. Google Places address search sends selected coordinates; both coordinates are required together and restrict results to listings within `radiusMiles`, sorted by distance. Each result includes `latitude`, `longitude` and `distanceMiles` (null without a search point). `arrivalTime` keeps listings whose `checkInTime` is at or before the arrival time.
 
 Admin removal sets any listing to `REMOVED`, hides it from management and customer search, and blocks new bookings. Existing bookings and reviews are preserved. Repeated removal succeeds; an unknown listing returns `404`.
 
@@ -643,6 +644,8 @@ npm run dev
 | `PHOTO_BUCKET` | empty | Private GCS upload bucket; empty uses local storage |
 | `PHOTO_UPLOAD_DIR` | `./uploads` | Local photo storage directory |
 | `VITE_API_URL` | `http://localhost:8000/api/v1` | API base URL used by the frontend |
+| `VITE_GOOGLE_MAPS_API_KEY` | empty | Browser key for Google address and ZIP suggestions and the results map (Maps JavaScript API and Places API (New)) |
+| `VITE_GOOGLE_MAPS_MAP_ID` | `DEMO_MAP_ID` | Map ID for the results map's price pins |
 
 To reset local data to a clean seed, stop the backend, delete `backend/vacation_rental.db` and start it again.
 

@@ -35,10 +35,13 @@ const option = value => value ? { value, label: value } : null
 export function searchAddressFields(address, locations) {
   const state = locations.find(item => [address?.stateCode?.toLowerCase(), address?.stateName?.toLowerCase()].includes(item.state.toLowerCase()))?.state || address?.stateCode || address?.stateName
   const city = locations.find(item => item.city.toLowerCase() === address?.cityName?.toLowerCase() && item.state === state)?.city || address?.cityName
-  return { address, city: option(city), state: option(state), zipCode: option(address?.zipCode?.split('-')[0]) }
+  const zip = address?.zipCode?.split('-')[0]
+  return { address, city: option(city), state: option(state), zipCode: zip ? { label: zip } : null }
 }
 
+// Picking a ZIP code (from Google or typed) replaces the address; known city/state are shown for context.
 export function searchZipFields(zipCode, locations) {
-  const location = locations.find(item => item.zipCodes.includes(zipCode?.value))
-  return { address: null, zipCode, city: option(location?.city), state: option(location?.state) }
+  if (!zipCode) return { address: null, zipCode: null, city: null, state: null }
+  const { city, state } = searchAddressFields(zipCode, locations)
+  return { address: null, zipCode, city: zipCode.cityName ? city : null, state: zipCode.stateCode ? state : null }
 }

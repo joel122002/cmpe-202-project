@@ -250,6 +250,34 @@ def test_address_search_uses_coordinates_and_requires_a_pair():
         assert incomplete.status_code == 400
 
 
+def test_proximity_search_sorts_by_distance_and_honours_the_radius():
+    with TestClient(app) as client:
+        check_in = date.today() + timedelta(days=220)
+        # Downtown San Jose; seeded homes also exist in Palo Alto, Oakland, San Francisco and Berkeley.
+        params = {
+            "checkIn": check_in.isoformat(), "checkOut": (check_in + timedelta(days=2)).isoformat(), "guests": 1,
+            "latitude": 37.3337, "longitude": -121.8907,
+        }
+
+        def found(radius=None):
+            response = client.get("/api/v1/search/listings", params={**params, **({"radiusMiles": radius} if radius else {})})
+            assert response.status_code == 200, response.text
+            return response.json()["data"]
+
+        nearby = found(10)
+        assert nearby and {row["city"] for row in nearby} == {"San Jose"}
+        wider = found(50)
+        assert {"San Francisco", "Oakland"} <= {row["city"] for row in wider}
+        distances = [row["distanceMiles"] for row in wider]
+        assert distances == sorted(distances) and distances[-1] <= 50
+        assert all(row["latitude"] is not None and row["longitude"] is not None for row in wider)
+        assert len(found()) <= len(wider)
+        for radius in (0, 101):
+            assert client.get("/api/v1/search/listings", params={**params, "radiusMiles": radius}).status_code == 400
+        plain = client.get("/api/v1/search/listings", params={key: params[key] for key in ("checkIn", "checkOut", "guests")}).json()["data"]
+        assert plain and all(row["distanceMiles"] is None for row in plain)
+
+
 def test_admin_removal_permissions_visibility_and_booking_history():
     with TestClient(app) as client:
         admin = authorization(client, "admin@example.com", "Admin123!")
