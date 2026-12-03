@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The Founders' CMPE 202 user stories, organized by sprint.">
+  <title>The Founders · Story board</title>
+  <link rel="stylesheet" href="vendor/jkanban.css">
+  <link rel="stylesheet" href="board.css">
+  <script defer src="vendor/jkanban.js"></script>
+  <script defer src="board.js"></script>
+</head>
+<body>
+  <header class="project">
+    <div class="project-inner"><strong>The Founders</strong><span>CMPE 202</span></div>
+  </header>
+  <main class="workspace">
+    <div class="heading">
+      <div>
+        <h1>Story board</h1>
+        <p id="summary">Stories grouped by sprint</p>
+      </div>
+      <div class="filters">
+        <label>Search stories<input type="search" id="search" placeholder="Title, ID, or assignee"></label>
+        <label>Sprint<select id="sprint"><option value="">All sprints</option></select></label>
+      </div>
+    </div>
+    <p id="results" role="status">Loading stories…</p>
+    <section id="board" aria-label="Kanban board by sprint" tabindex="0"></section>
+    <footer>Read-only board · <a href="https://github.com/riktar/jkanban">Powered by jKanban</a></footer>
+  </main>
+  <dialog aria-labelledby="story-title">
+    <div class="dialog-top">
+      <p id="story-id"></p>
+      <form method="dialog"><button aria-label="Close story" autofocus>×</button></form>
+    </div>
+    <h2 id="story-title"></h2>
+    <p id="description"></p>
+    <dl id="metadata"></dl>
+    <h3>Acceptance criteria</h3>
+    <ul id="criteria"></ul>
+    <h3>Commits</h3>
+    <ul id="commits"></ul>
+  </dialog>
+</body>
+</html>

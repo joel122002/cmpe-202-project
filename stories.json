@@ -1,0 +1,1143 @@
+{
+  "schemaVersion": "1.0",
+  "generatedFrom": "main",
+  "statusValues": [
+    "Done"
+  ],
+  "stories": [
+    {
+      "id": "FND-1",
+      "title": "Repository and runtime foundation",
+      "description": "Establish the backend and frontend toolchains, health surfaces, database configuration, and shared error envelope.",
+      "assignedPerson": "Joel Varghese",
+      "startDatetime": "2026-09-16T12:05:00-07:00",
+      "endDatetime": "2026-09-18T13:25:00-07:00",
+      "storyPoints": 8,
+      "sprintNumber": 1,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Backend and frontend manifests exist",
+        "Health endpoints are defined",
+        "Shared API errors have a stable envelope"
+      ],
+      "commits": [
+        {
+          "hash": "c4e2cbe",
+          "message": "chore: establish repository toolchain"
+        },
+        {
+          "hash": "ba71d58",
+          "message": "feat: add backend health application"
+        },
+        {
+          "hash": "2c6cf65",
+          "message": "feat: add frontend application shell"
+        },
+        {
+          "hash": "3af0eea",
+          "message": "feat: configure database sessions"
+        },
+        {
+          "hash": "71f5525",
+          "message": "feat: add shared API error envelope"
+        }
+      ]
+    },
+    {
+      "id": "DATA-1",
+      "title": "Core persistence model",
+      "description": "Define the entities and relationships required by users, listings, bookings, and reviews.",
+      "assignedPerson": "Sagar Parker",
+      "startDatetime": "2026-09-17T14:40:00-07:00",
+      "endDatetime": "2026-09-18T14:40:00-07:00",
+      "storyPoints": 5,
+      "sprintNumber": 1,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "All required entities are represented",
+        "Relationships support the booking and review flows"
+      ],
+      "commits": [
+        {
+          "hash": "314a567",
+          "message": "feat: define core persistence models"
+        }
+      ]
+    },
+    {
+      "id": "DATA-2",
+      "title": "API data contracts",
+      "description": "Define validation and serialization contracts for the public API payloads.",
+      "assignedPerson": "Sonit Kumar Pradhan",
+      "startDatetime": "2026-09-18T12:15:00-07:00",
+      "endDatetime": "2026-09-19T12:15:00-07:00",
+      "storyPoints": 3,
+      "sprintNumber": 1,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Request fields are validated",
+        "Response shapes are stable for frontend consumers"
+      ],
+      "commits": [
+        {
+          "hash": "00ebb63",
+          "message": "feat: define request and response schemas"
+        }
+      ]
+    },
+    {
+      "id": "DEV-1",
+      "title": "Local development workflow",
+      "description": "Provide container configuration and bootstrap documentation for local development.",
+      "assignedPerson": "Mathew Olickal",
+      "startDatetime": "2026-09-18T13:30:00-07:00",
+      "endDatetime": "2026-09-19T14:45:00-07:00",
+      "storyPoints": 3,
+      "sprintNumber": 1,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Backend and frontend can be started locally",
+        "Setup steps are documented"
+      ],
+      "commits": [
+        {
+          "hash": "58856fb",
+          "message": "chore: add local container workflow"
+        },
+        {
+          "hash": "e417ee4",
+          "message": "docs: document developer bootstrap"
+        }
+      ]
+    },
+    {
+      "id": "AUTH-1",
+      "title": "Authentication foundation",
+      "description": "Deliver registration, login, token validation, authenticated dependencies, and frontend session storage.",
+      "assignedPerson": "Joel Varghese",
+      "startDatetime": "2026-09-23T12:05:00-07:00",
+      "endDatetime": "2026-09-25T13:25:00-07:00",
+      "storyPoints": 8,
+      "sprintNumber": 2,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Users can register and log in",
+        "Protected requests resolve the current user",
+        "The frontend persists the authenticated session"
+      ],
+      "commits": [
+        {
+          "hash": "b3a037c",
+          "message": "feat: add password hashing and token primitives"
+        },
+        {
+          "hash": "182cc54",
+          "message": "feat: implement user registration service"
+        },
+        {
+          "hash": "1be8a68",
+          "message": "feat: add authenticated request dependency"
+        },
+        {
+          "hash": "4ce70cb",
+          "message": "feat: expose registration and login endpoints"
+        },
+        {
+          "hash": "affc4ae",
+          "message": "feat: add authenticated frontend session storage"
+        }
+      ]
+    },
+    {
+      "id": "LIST-1",
+      "title": "Listing lifecycle domain",
+      "description": "Implement listing creation and visibility rules for hosts, customers, and administrators.",
+      "assignedPerson": "Sagar Parker",
+      "startDatetime": "2026-09-24T14:40:00-07:00",
+      "endDatetime": "2026-09-26T12:15:00-07:00",
+      "storyPoints": 5,
+      "sprintNumber": 2,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Hosts can create listings",
+        "Only approved listings are customer-visible",
+        "Ownership is enforced"
+      ],
+      "commits": [
+        {
+          "hash": "c3c4620",
+          "message": "feat: implement listing creation service"
+        },
+        {
+          "hash": "cdab9b2",
+          "message": "feat: implement listing visibility rules"
+        }
+      ]
+    },
+    {
+      "id": "BOOK-1",
+      "title": "Booking acceptance definition",
+      "description": "Document the complete booking acceptance criteria before implementing the reservation API.",
+      "assignedPerson": "Sonit Kumar Pradhan",
+      "startDatetime": "2026-09-25T13:30:00-07:00",
+      "endDatetime": "2026-09-26T13:30:00-07:00",
+      "storyPoints": 2,
+      "sprintNumber": 2,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Success, overlap, cancellation, and duration cases are defined"
+      ],
+      "commits": [
+        {
+          "hash": "9e5c064",
+          "message": "docs: define booking acceptance criteria"
+        }
+      ]
+    },
+    {
+      "id": "QA-1",
+      "title": "Backend smoke coverage",
+      "description": "Add the first automated check proving the backend health contract.",
+      "assignedPerson": "Mathew Olickal",
+      "startDatetime": "2026-09-25T14:45:00-07:00",
+      "endDatetime": "2026-09-26T14:45:00-07:00",
+      "storyPoints": 2,
+      "sprintNumber": 2,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "The health endpoint is covered by an automated test"
+      ],
+      "commits": [
+        {
+          "hash": "8d4c230",
+          "message": "test: add backend health smoke coverage"
+        }
+      ]
+    },
+    {
+      "id": "PLAT-1",
+      "title": "API platform integration",
+      "description": "Connect shared CORS and validation handling so browser clients can call the API safely.",
+      "assignedPerson": "Joel Varghese",
+      "startDatetime": "2026-09-30T12:05:00-07:00",
+      "endDatetime": "2026-10-01T12:05:00-07:00",
+      "storyPoints": 3,
+      "sprintNumber": 3,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Configured frontend origins are accepted",
+        "Validation errors use the shared envelope"
+      ],
+      "commits": [
+        {
+          "hash": "8d12a16",
+          "message": "feat: add CORS and validation integration"
+        }
+      ]
+    },
+    {
+      "id": "LIST-2",
+      "title": "Listing HTTP API",
+      "description": "Expose host management, customer detail, and host update operations as complete API slices.",
+      "assignedPerson": "Sagar Parker",
+      "startDatetime": "2026-09-30T13:20:00-07:00",
+      "endDatetime": "2026-10-02T12:10:00-07:00",
+      "storyPoints": 8,
+      "sprintNumber": 3,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Host management endpoints are available",
+        "Customer detail retrieval respects visibility",
+        "Host updates preserve ownership rules"
+      ],
+      "commits": [
+        {
+          "hash": "3648eb7",
+          "message": "feat: expose listing management endpoint"
+        },
+        {
+          "hash": "9b836f9",
+          "message": "feat: expose listing detail endpoint"
+        },
+        {
+          "hash": "9972e90",
+          "message": "feat: expose host listing update endpoint"
+        }
+      ]
+    },
+    {
+      "id": "BOOK-2",
+      "title": "Booking domain rules",
+      "description": "Implement date validation and overlap detection as reusable reservation rules.",
+      "assignedPerson": "Sonit Kumar Pradhan",
+      "startDatetime": "2026-10-01T13:25:00-07:00",
+      "endDatetime": "2026-10-02T14:40:00-07:00",
+      "storyPoints": 5,
+      "sprintNumber": 3,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Invalid date ranges are rejected",
+        "Overlapping confirmed stays are detected",
+        "Maximum stay length is enforced"
+      ],
+      "commits": [
+        {
+          "hash": "f264f2e",
+          "message": "feat: add booking date validation"
+        },
+        {
+          "hash": "ced662b",
+          "message": "feat: add booking overlap policy"
+        }
+      ]
+    },
+    {
+      "id": "SEED-1",
+      "title": "Seeded user personas",
+      "description": "Create repeatable demo users and document the personas used by the flows.",
+      "assignedPerson": "Mathew Olickal",
+      "startDatetime": "2026-10-02T12:15:00-07:00",
+      "endDatetime": "2026-10-03T13:30:00-07:00",
+      "storyPoints": 3,
+      "sprintNumber": 3,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Demo users are repeatable",
+        "Each role has a documented flow"
+      ],
+      "commits": [
+        {
+          "hash": "5baadb6",
+          "message": "seed: add repeatable demo user factory"
+        },
+        {
+          "hash": "5ff0282",
+          "message": "docs: define seeded user personas"
+        }
+      ]
+    },
+    {
+      "id": "UI-1",
+      "title": "Authenticated navigation shell",
+      "description": "Provide the first authenticated frontend shell for moving from login into feature flows.",
+      "assignedPerson": "Joel Varghese",
+      "startDatetime": "2026-10-02T14:45:00-07:00",
+      "endDatetime": "2026-10-03T14:45:00-07:00",
+      "storyPoints": 3,
+      "sprintNumber": 3,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Login and registration are reachable",
+        "Authenticated state is retained"
+      ],
+      "commits": [
+        {
+          "hash": "2df8d65",
+          "message": "feat: add authenticated frontend navigation shell"
+        },
+        {
+          "hash": "e50cbcb",
+          "message": "feat: compose customer route tree"
+        }
+      ]
+    },
+    {
+      "id": "SEARCH-1",
+      "title": "Availability search foundation",
+      "description": "Deliver listing location lookup, availability filtering, and the public search endpoint.",
+      "assignedPerson": "Sagar Parker",
+      "startDatetime": "2026-10-07T13:20:00-07:00",
+      "endDatetime": "2026-10-09T12:10:00-07:00",
+      "storyPoints": 8,
+      "sprintNumber": 4,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Approved listings can be searched",
+        "Location options are derived from listings",
+        "Conflicting bookings are excluded"
+      ],
+      "commits": [
+        {
+          "hash": "2bcdd6c",
+          "message": "feat: implement listing location lookup"
+        },
+        {
+          "hash": "e4c5762",
+          "message": "feat: implement availability query service"
+        },
+        {
+          "hash": "235bd3e",
+          "message": "feat: expose listing search endpoint"
+        }
+      ]
+    },
+    {
+      "id": "LIST-3",
+      "title": "Listing detail client",
+      "description": "Provide the client-side listing detail surface for a selected property.",
+      "assignedPerson": "Sagar Parker",
+      "startDatetime": "2026-10-07T12:05:00-07:00",
+      "endDatetime": "2026-10-08T12:05:00-07:00",
+      "storyPoints": 3,
+      "sprintNumber": 4,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "A property detail view can load by listing ID",
+        "Loading and request errors are handled"
+      ],
+      "commits": [
+        {
+          "hash": "9cdd37b",
+          "message": "feat: add listing detail client screen"
+        }
+      ]
+    },
+    {
+      "id": "SEARCH-2",
+      "title": "Search preference persistence",
+      "description": "Persist check-in, check-out, and guest preferences for navigation between search surfaces.",
+      "assignedPerson": "Joel Varghese",
+      "startDatetime": "2026-10-08T13:25:00-07:00",
+      "endDatetime": "2026-10-09T13:25:00-07:00",
+      "storyPoints": 3,
+      "sprintNumber": 4,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Search preferences survive navigation",
+        "Missing preferences fall back safely"
+      ],
+      "commits": [
+        {
+          "hash": "67b7969",
+          "message": "feat: persist search preferences"
+        }
+      ]
+    },
+    {
+      "id": "BOOK-3",
+      "title": "Booking customer flow",
+      "description": "Expose booking creation and customer booking queries as complete reservation operations.",
+      "assignedPerson": "Sonit Kumar Pradhan",
+      "startDatetime": "2026-10-08T14:40:00-07:00",
+      "endDatetime": "2026-10-10T12:05:00-07:00",
+      "storyPoints": 8,
+      "sprintNumber": 4,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Customers can create bookings",
+        "Customers can retrieve their bookings",
+        "Totals and listing information are returned"
+      ],
+      "commits": [
+        {
+          "hash": "ac2972b",
+          "message": "feat: expose booking creation route"
+        },
+        {
+          "hash": "f7b64b8",
+          "message": "feat: implement customer booking queries"
+        }
+      ]
+    },
+    {
+      "id": "SEED-2",
+      "title": "Approved listing fixtures",
+      "description": "Populate approved demo listings used by customer search and booking flows.",
+      "assignedPerson": "Mathew Olickal",
+      "startDatetime": "2026-10-09T13:20:00-07:00",
+      "endDatetime": "2026-10-10T13:20:00-07:00",
+      "storyPoints": 3,
+      "sprintNumber": 4,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Seeded listings are searchable",
+        "Fixtures include usable photos and locations"
+      ],
+      "commits": [
+        {
+          "hash": "4e0737d",
+          "message": "seed: add approved demo listings"
+        }
+      ]
+    },
+    {
+      "id": "QA-2",
+      "title": "Authentication and listing coverage",
+      "description": "Add integration coverage for authentication, listing creation, visibility, and approval.",
+      "assignedPerson": "Mathew Olickal",
+      "startDatetime": "2026-10-09T14:35:00-07:00",
+      "endDatetime": "2026-10-10T14:35:00-07:00",
+      "storyPoints": 5,
+      "sprintNumber": 4,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Authentication flow is exercised",
+        "Listing approval makes a listing searchable"
+      ],
+      "commits": [
+        {
+          "hash": "36a9dce",
+          "message": "test: cover authentication and listing flows"
+        }
+      ]
+    },
+    {
+      "id": "SEARCH-3",
+      "title": "Customer search controls",
+      "description": "Add location options and the customer-facing search form.",
+      "assignedPerson": "Sagar Parker",
+      "startDatetime": "2026-10-14T13:20:00-07:00",
+      "endDatetime": "2026-10-15T14:35:00-07:00",
+      "storyPoints": 5,
+      "sprintNumber": 5,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Customers can select valid locations",
+        "Search form submits persisted dates and guest count"
+      ],
+      "commits": [
+        {
+          "hash": "3038ee1",
+          "message": "feat: expose location options endpoint"
+        },
+        {
+          "hash": "f1417af",
+          "message": "feat: add customer search form"
+        },
+        {
+          "hash": "7c2c38a",
+          "message": "feat: add invalid-location feedback"
+        }
+      ]
+    },
+    {
+      "id": "AUTH-2",
+      "title": "Current-user session refresh",
+      "description": "Allow the frontend to refresh the authenticated user from the backend.",
+      "assignedPerson": "Joel Varghese",
+      "startDatetime": "2026-10-14T12:05:00-07:00",
+      "endDatetime": "2026-10-15T12:05:00-07:00",
+      "storyPoints": 2,
+      "sprintNumber": 5,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "The current user can be fetched using the session token"
+      ],
+      "commits": [
+        {
+          "hash": "8c35073",
+          "message": "feat: expose current-user endpoint"
+        }
+      ]
+    },
+    {
+      "id": "BOOK-4",
+      "title": "Booking HTTP routes",
+      "description": "Expose reservation creation and customer booking list routes.",
+      "assignedPerson": "Sonit Kumar Pradhan",
+      "startDatetime": "2026-10-15T12:10:00-07:00",
+      "endDatetime": "2026-10-16T13:25:00-07:00",
+      "storyPoints": 5,
+      "sprintNumber": 5,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Create and list routes are authenticated",
+        "Responses include reservation and listing details"
+      ],
+      "commits": [
+        {
+          "hash": "fe21812",
+          "message": "feat: expose booking creation route"
+        },
+        {
+          "hash": "cb03e53",
+          "message": "feat: expose booking list route"
+        }
+      ]
+    },
+    {
+      "id": "SEED-3",
+      "title": "Booking fixture scenarios",
+      "description": "Populate confirmed booking scenarios and deployment health checks for the seeded environment.",
+      "assignedPerson": "Mathew Olickal",
+      "startDatetime": "2026-10-15T14:40:00-07:00",
+      "endDatetime": "2026-10-17T12:15:00-07:00",
+      "storyPoints": 3,
+      "sprintNumber": 5,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Confirmed fixtures support availability checks",
+        "Deployment health is observable"
+      ],
+      "commits": [
+        {
+          "hash": "eed23cf",
+          "message": "seed: add confirmed booking scenarios"
+        },
+        {
+          "hash": "b7027de",
+          "message": "chore: add deployment health checks"
+        }
+      ]
+    },
+    {
+      "id": "UI-2",
+      "title": "Frontend request handling",
+      "description": "Make frontend API failures and response parsing predictable for callers.",
+      "assignedPerson": "Joel Varghese",
+      "startDatetime": "2026-10-23T13:30:00-07:00",
+      "endDatetime": "2026-10-24T13:30:00-07:00",
+      "storyPoints": 3,
+      "sprintNumber": 6,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Callers receive readable errors",
+        "Empty responses are handled safely"
+      ],
+      "commits": [
+        {
+          "hash": "efae057",
+          "message": "feat: add frontend API error handling"
+        },
+        {
+          "hash": "657f0f1",
+          "message": "feat: standardize frontend API response parsing"
+        }
+      ]
+    },
+    {
+      "id": "BOOK-5",
+      "title": "Booking cancellation",
+      "description": "Define, implement, and expose cancellation as a complete reservation state transition.",
+      "assignedPerson": "Sonit Kumar Pradhan",
+      "startDatetime": "2026-10-22T13:25:00-07:00",
+      "endDatetime": "2026-10-23T13:25:00-07:00",
+      "storyPoints": 5,
+      "sprintNumber": 6,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Only the booking customer can cancel",
+        "Cancelled bookings no longer block dates",
+        "Repeated cancellation is rejected"
+      ],
+      "commits": [
+        {
+          "hash": "29bfca1",
+          "message": "docs: define booking and cancellation contracts"
+        },
+        {
+          "hash": "2e14041",
+          "message": "feat: implement booking cancellation service"
+        },
+        {
+          "hash": "6d8b79e",
+          "message": "feat: expose booking cancellation endpoint"
+        }
+      ]
+    },
+    {
+      "id": "UI-3",
+      "title": "Protected customer routes",
+      "description": "Prevent unauthenticated users from entering protected customer routes.",
+      "assignedPerson": "Joel Varghese",
+      "startDatetime": "2026-10-21T12:05:00-07:00",
+      "endDatetime": "2026-10-22T12:05:00-07:00",
+      "storyPoints": 3,
+      "sprintNumber": 6,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Unauthenticated users are redirected",
+        "Authenticated users can continue to protected routes"
+      ],
+      "commits": [
+        {
+          "hash": "a553a69",
+          "message": "feat: add authenticated route guard"
+        }
+      ]
+    },
+    {
+      "id": "SEARCH-4",
+      "title": "Autocomplete location validation",
+      "description": "Provide city options and state filtering based on the selected city.",
+      "assignedPerson": "Sagar Parker",
+      "startDatetime": "2026-11-11T12:05:00-08:00",
+      "endDatetime": "2026-11-12T12:05:00-08:00",
+      "storyPoints": 5,
+      "sprintNumber": 9,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "City values come from listing data",
+        "State options are filtered by city",
+        "ZIP options are constrained to valid listings"
+      ],
+      "commits": [
+        {
+          "hash": "9fc7fb8",
+          "message": "feat: add city autocomplete options"
+        },
+        {
+          "hash": "2699bee",
+          "message": "feat: filter state options by city"
+        },
+        {
+          "hash": "4660582",
+          "message": "feat: add state and ZIP autocomplete validation"
+        },
+        {
+          "hash": "ba42b85",
+          "message": "feat: validate listing search filters"
+        }
+      ]
+    },
+    {
+      "id": "SEED-4",
+      "title": "Cancelled booking fixtures",
+      "description": "Add cancelled booking data and focused conflict tests for reservation availability.",
+      "assignedPerson": "Mathew Olickal",
+      "startDatetime": "2026-10-22T14:40:00-07:00",
+      "endDatetime": "2026-10-24T12:15:00-07:00",
+      "storyPoints": 3,
+      "sprintNumber": 6,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Cancelled stays are represented",
+        "Overlap behavior has focused coverage"
+      ],
+      "commits": [
+        {
+          "hash": "a0951ba",
+          "message": "seed: add cancelled booking scenarios"
+        },
+        {
+          "hash": "6cc4154",
+          "message": "test: cover booking conflicts"
+        }
+      ]
+    },
+    {
+      "id": "SEARCH-5",
+      "title": "Search acceptance documentation",
+      "description": "Document the completed search boundary and its acceptance rules.",
+      "assignedPerson": "Sagar Parker",
+      "startDatetime": "2026-10-23T14:45:00-07:00",
+      "endDatetime": "2026-10-24T14:45:00-07:00",
+      "storyPoints": 2,
+      "sprintNumber": 6,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Search validation and ownership are documented"
+      ],
+      "commits": [
+        {
+          "hash": "94b0b2d",
+          "message": "docs: define search acceptance rules"
+        },
+        {
+          "hash": "b154541",
+          "message": "docs: define listing and search ownership"
+        }
+      ]
+    },
+    {
+      "id": "SEARCH-6",
+      "title": "Customer search results",
+      "description": "Compose customer routes and render searchable property results with images.",
+      "assignedPerson": "Sagar Parker",
+      "startDatetime": "2026-10-28T13:20:00-07:00",
+      "endDatetime": "2026-10-29T14:35:00-07:00",
+      "storyPoints": 5,
+      "sprintNumber": 7,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Search results are rendered",
+        "Property images are shown",
+        "Customers can select a listing"
+      ],
+      "commits": [
+        {
+          "hash": "7217a4b",
+          "message": "feat: render search result cards"
+        },
+        {
+          "hash": "5d25e2f",
+          "message": "feat: render property images in search results"
+        }
+      ]
+    },
+    {
+      "id": "BOOK-6",
+      "title": "Booking customer screens",
+      "description": "Provide booking confirmation and booking history screens for customers.",
+      "assignedPerson": "Sonit Kumar Pradhan",
+      "startDatetime": "2026-10-29T12:10:00-07:00",
+      "endDatetime": "2026-10-30T13:25:00-07:00",
+      "storyPoints": 5,
+      "sprintNumber": 7,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Confirmed bookings show a receipt",
+        "Customers can review booking history"
+      ],
+      "commits": [
+        {
+          "hash": "e1ae6ed",
+          "message": "feat: add booking confirmation screen"
+        },
+        {
+          "hash": "c9a8f1e",
+          "message": "feat: add booking history screen"
+        }
+      ]
+    },
+    {
+      "id": "REVIEW-1",
+      "title": "Review eligibility service",
+      "description": "Implement the rules that determine whether a completed booking can be reviewed.",
+      "assignedPerson": "Sonit Kumar Pradhan",
+      "startDatetime": "2026-11-04T14:35:00-08:00",
+      "endDatetime": "2026-11-05T14:35:00-08:00",
+      "storyPoints": 5,
+      "sprintNumber": 8,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Future and cancelled bookings cannot be reviewed",
+        "Duplicate reviews are rejected",
+        "Only the booking customer can review"
+      ],
+      "commits": [
+        {
+          "hash": "192a3b7",
+          "message": "feat: implement review eligibility service"
+        },
+        {
+          "hash": "94010eb",
+          "message": "feat: implement review service"
+        }
+      ]
+    },
+    {
+      "id": "OPS-1",
+      "title": "Analytics and approval operations",
+      "description": "Implement analytics summaries and listing approval operations for operations users.",
+      "assignedPerson": "Mathew Olickal",
+      "startDatetime": "2026-10-30T12:15:00-07:00",
+      "endDatetime": "2026-10-31T13:30:00-07:00",
+      "storyPoints": 8,
+      "sprintNumber": 7,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Analytics summaries can be calculated",
+        "Pending listings can be approved or rejected"
+      ],
+      "commits": [
+        {
+          "hash": "22c0b04",
+          "message": "feat: implement analytics summary service"
+        },
+        {
+          "hash": "c4106c5",
+          "message": "feat: implement listing approval service"
+        }
+      ]
+    },
+    {
+      "id": "PLAT-2",
+      "title": "Structured domain errors",
+      "description": "Map domain failures to stable API error codes for frontend handling.",
+      "assignedPerson": "Joel Varghese",
+      "startDatetime": "2026-10-30T14:45:00-07:00",
+      "endDatetime": "2026-10-31T14:45:00-07:00",
+      "storyPoints": 3,
+      "sprintNumber": 7,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Authentication, booking, and validation failures have stable codes"
+      ],
+      "commits": [
+        {
+          "hash": "3bee328",
+          "message": "feat: map domain failures to API errors"
+        }
+      ]
+    },
+    {
+      "id": "REVIEW-2",
+      "title": "Review API and summaries",
+      "description": "Expose review submission and review summary data to listing consumers.",
+      "assignedPerson": "Sonit Kumar Pradhan",
+      "startDatetime": "2026-11-11T14:35:00-08:00",
+      "endDatetime": "2026-11-12T14:35:00-08:00",
+      "storyPoints": 5,
+      "sprintNumber": 9,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Eligible customers can submit reviews",
+        "Listing summaries expose average rating and count"
+      ],
+      "commits": [
+        {
+          "hash": "6d00ae5",
+          "message": "feat: expose review submission endpoint"
+        }
+      ]
+    },
+    {
+      "id": "ADMIN-1",
+      "title": "Admin and analytics routes",
+      "description": "Expose the completed admin and analytics services through authenticated routes.",
+      "assignedPerson": "Mathew Olickal",
+      "startDatetime": "2026-11-05T13:25:00-08:00",
+      "endDatetime": "2026-11-06T14:40:00-08:00",
+      "storyPoints": 5,
+      "sprintNumber": 8,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Admin routes enforce role access",
+        "Analytics routes return the service summary"
+      ],
+      "commits": [
+        {
+          "hash": "c7f6bd2",
+          "message": "feat: expose admin listing routes"
+        },
+        {
+          "hash": "5f4c906",
+          "message": "feat: expose analytics route"
+        }
+      ]
+    },
+    {
+      "id": "OPS-2",
+      "title": "Application lifecycle integration",
+      "description": "Connect schema creation, seed execution, and host/admin navigation to the complete application.",
+      "assignedPerson": "Joel Varghese",
+      "startDatetime": "2026-11-06T12:15:00-08:00",
+      "endDatetime": "2026-11-07T13:30:00-08:00",
+      "storyPoints": 5,
+      "sprintNumber": 8,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Startup creates the schema and seed data",
+        "Host and admin areas are reachable"
+      ],
+      "commits": [
+        {
+          "hash": "a60b442",
+          "message": "feat: initialize schema and seed data at startup"
+        },
+        {
+          "hash": "a3504d3",
+          "message": "feat: add host and admin navigation"
+        }
+      ]
+    },
+    {
+      "id": "OPS-3",
+      "title": "Operations documentation",
+      "description": "Document admin and analytics ownership and operational boundaries.",
+      "assignedPerson": "Mathew Olickal",
+      "startDatetime": "2026-11-06T14:45:00-08:00",
+      "endDatetime": "2026-11-07T14:45:00-08:00",
+      "storyPoints": 2,
+      "sprintNumber": 8,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Admin and analytics ownership is explicit"
+      ],
+      "commits": [
+        {
+          "hash": "8af11a3",
+          "message": "docs: define admin and analytics operations"
+        }
+      ]
+    },
+    {
+      "id": "DOC-1",
+      "title": "Shared integration and test coverage",
+      "description": "Complete the end-to-end booking/review test path and define shared contract ownership.",
+      "assignedPerson": "Joel Varghese",
+      "startDatetime": "2026-11-13T12:15:00-08:00",
+      "endDatetime": "2026-11-14T13:30:00-08:00",
+      "storyPoints": 5,
+      "sprintNumber": 9,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Booking and review flow is covered",
+        "Shared contracts have an owner"
+      ],
+      "commits": [
+        {
+          "hash": "3882e10",
+          "message": "test: add full booking and review integration flow"
+        },
+        {
+          "hash": "e415ef6",
+          "message": "docs: define shared contract ownership"
+        }
+      ]
+    },
+    {
+      "id": "REVIEW-3",
+      "title": "Review submission UI",
+      "description": "Provide the customer review form and listing review presentation.",
+      "assignedPerson": "Sonit Kumar Pradhan",
+      "startDatetime": "2026-11-11T14:35:00-08:00",
+      "endDatetime": "2026-11-13T12:10:00-08:00",
+      "storyPoints": 5,
+      "sprintNumber": 9,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Eligible bookings link to review submission",
+        "Listing pages show review summaries"
+      ],
+      "commits": [
+        {
+          "hash": "535f934",
+          "message": "feat: add listing review summaries"
+        },
+        {
+          "hash": "18e1ffa",
+          "message": "feat: add review submission form"
+        }
+      ]
+    },
+    {
+      "id": "SEED-5",
+      "title": "Review fixture and flow guide",
+      "description": "Add the review-only fixture user and document the seeded user flow guide.",
+      "assignedPerson": "Mathew Olickal",
+      "startDatetime": "2026-11-12T13:25:00-08:00",
+      "endDatetime": "2026-11-14T14:45:00-08:00",
+      "storyPoints": 3,
+      "sprintNumber": 9,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Review-only user is documented",
+        "Seeded flow instructions are repeatable"
+      ],
+      "commits": [
+        {
+          "hash": "f6f6c32",
+          "message": "seed: add review-only fixture user"
+        },
+        {
+          "hash": "46a0539",
+          "message": "test: cover review eligibility and duplicates"
+        },
+        {
+          "hash": "d3ddb4c",
+          "message": "docs: document seeded user flow guide"
+        }
+      ]
+    },
+    {
+      "id": "FINAL-JOEL",
+      "title": "Shared final integration",
+      "description": "Finalize shared frontend, backend, and architecture handoff work owned by Joel.",
+      "assignedPerson": "Joel Varghese",
+      "startDatetime": "2026-11-18T12:00:00-08:00",
+      "endDatetime": "2026-11-19T16:40:00-08:00",
+      "storyPoints": 8,
+      "sprintNumber": 10,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Shared application wiring is integrated",
+        "The architecture handoff is complete"
+      ],
+      "commits": [
+        {
+          "hash": "76e8016",
+          "message": "feat: finalize frontend API and session helpers"
+        },
+        {
+          "hash": "c5d9db8",
+          "message": "feat: finalize backend route composition"
+        },
+        {
+          "hash": "fff67f5",
+          "message": "refactor: integrate final application wiring"
+        },
+        {
+          "hash": "00ea7fd",
+          "message": "docs: finalize architecture and sprint handoff"
+        }
+      ]
+    },
+    {
+      "id": "FINAL-SAGAR",
+      "title": "Final listing and search handoff",
+      "description": "Polish listing/search presentation and finalize Sagar's module boundaries.",
+      "assignedPerson": "Sagar Parker",
+      "startDatetime": "2026-11-18T12:35:00-08:00",
+      "endDatetime": "2026-11-19T14:55:00-08:00",
+      "storyPoints": 5,
+      "sprintNumber": 10,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Listing and search presentation is complete",
+        "Ownership boundaries are documented"
+      ],
+      "commits": [
+        {
+          "hash": "c8944a8",
+          "message": "feat: polish listing and search presentation"
+        },
+        {
+          "hash": "1e4b817",
+          "message": "docs: finalize listings and search boundaries"
+        }
+      ]
+    },
+    {
+      "id": "FINAL-SONIT",
+      "title": "Final booking and review handoff",
+      "description": "Polish booking/review presentation and finalize Sonit's module boundaries.",
+      "assignedPerson": "Sonit Kumar Pradhan",
+      "startDatetime": "2026-11-18T13:10:00-08:00",
+      "endDatetime": "2026-11-19T15:30:00-08:00",
+      "storyPoints": 5,
+      "sprintNumber": 10,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Booking and review presentation is complete",
+        "Ownership boundaries are documented"
+      ],
+      "commits": [
+        {
+          "hash": "b2e0930",
+          "message": "feat: polish booking and review presentation"
+        },
+        {
+          "hash": "14241e4",
+          "message": "docs: finalize booking and review boundaries"
+        }
+      ]
+    },
+    {
+      "id": "FINAL-MATHEW",
+      "title": "Final seed and operations handoff",
+      "description": "Expand demo inventory and finalize operational ownership documentation.",
+      "assignedPerson": "Mathew Olickal",
+      "startDatetime": "2026-11-18T13:45:00-08:00",
+      "endDatetime": "2026-11-19T16:05:00-08:00",
+      "storyPoints": 5,
+      "sprintNumber": 10,
+      "status": "Done",
+      "acceptanceCriteria": [
+        "Multi-state demo inventory is available",
+        "Seed and operations boundaries are documented"
+      ],
+      "commits": [
+        {
+          "hash": "cea8d07",
+          "message": "seed: expand multi-state demo inventory"
+        },
+        {
+          "hash": "5d6d638",
+          "message": "docs: finalize admin analytics seed boundaries"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+* { box-sizing: border-box; }
+
+:root {
+  color: #18243a;
+  background: #f7f8fb;
+  font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+
+body { margin: 0; }
+button, input, select { font: inherit; }
+a { color: #315286; }
+:focus-visible { outline: 2px solid #3566be; outline-offset: 3px; }
+
+.project { color: white; background: #192741; }
+.project-inner { display: flex; align-items: center; gap: 16px; padding: 16px clamp(20px, 4vw, 64px); }
+.project-inner span { padding-left: 16px; border-left: 1px solid #718098; color: #d9e1ef; font-size: .82rem; }
+.workspace { padding: 34px clamp(20px, 4vw, 64px) 24px; }
+.heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 20px; }
+h1 { font-size: clamp(2rem, 6vw, 2.8rem); line-height: 1.1; margin: 0; letter-spacing: -.04em; }
+#summary { margin: 10px 0 0; color: #465670; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; }
+.filters label { display: grid; gap: 5px; color: #3c4c65; font-size: .82rem; font-weight: 600; }
+.filters input, .filters select { min-height: 42px; background: white; color: #18243a; border: 1px solid #c6cedb; border-radius: 7px; padding: 5px 11px; font-size: .95rem; font-weight: 400; }
+#results { color: #465670; margin: 22px 0 10px; font-size: .87rem; }
+#board { overflow-x: auto; padding: 4px 2px 16px; }
+#board .kanban-container { display: flex; align-items: start; gap: 14px; width: max-content !important; }
+#board .kanban-board { float: none; flex: none; width: min(280px, calc(100vw - 46px)) !important; margin: 0 !important; background: #ebeff5; border: 1px solid #dce2ed; border-radius: 12px; }
+#board .kanban-board header { padding: 13px; border-bottom: 1px solid #dce2ed; }
+#board .kanban-title-board { font-size: .95rem; }
+#board .kanban-drag { min-height: 0; padding: 10px; }
+#board .kanban-item { padding: 0; border: 1px solid #d6deeb; border-radius: 8px; margin: 0 0 9px; }
+#board .kanban-item:last-child { margin: 0; }
+#board .kanban-item:hover { border-color: #7191c6; cursor: pointer; }
+#board [hidden] { display: none; }
+.card { display: grid; gap: 7px; width: 100%; text-align: left; border: 0; border-radius: 7px; padding: 11px; color: inherit; background: white; cursor: pointer; }
+.card strong { font-size: .94rem; line-height: 1.35; overflow-wrap: anywhere; }
+.card-id { color: #52617b; font: 700 .72rem/1.3 ui-monospace, monospace; letter-spacing: .02em; }
+.card-meta { display: flex; justify-content: space-between; gap: 5px; color: #465670; font-size: .77rem; }
+.card-status { color: #176349; font-weight: 600; }
+footer { margin-top: 10px; color: #52617b; font-size: .82rem; }
+
+dialog { width: min(580px, calc(100vw - 28px)); max-height: 85vh; padding: 24px; color: #18243a; border: 1px solid #c6cedb; border-radius: 12px; box-shadow: 0 15px 50px #19274140; }
+dialog::backdrop { background: #1018288c; }
+.dialog-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dialog-top button { color: inherit; background: #ebeff5; border: 0; border-radius: 6px; cursor: pointer; width: 38px; height: 38px; font-size: 1.3rem; }
+dialog h2 { margin: 8px 0 0; line-height: 1.2; }
+dialog h3 { margin: 20px 0 6px; font-size: 1rem; }
+dialog ul { margin: 0; padding-left: 20px; }
+dialog li, dialog dd { overflow-wrap: anywhere; }
+#metadata { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; padding: 12px; background: #ebeff5; border-radius: 8px; }
+#metadata dt { color: #465670; font-size: .78rem; }
+#metadata dd { margin: 0; font-size: .88rem; }
